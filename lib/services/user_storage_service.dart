@@ -1,0 +1,426 @@
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
+
+class UserStorageService {
+  static const String _usersKey = 'registered_users';
+  static const String _messagesKey = 'messages';
+  static const String _reportsKey = 'reports';
+  static const String _samplesKey = 'samples';
+  static const String _currentUserKey = 'current_user';
+
+  static const _uuid = Uuid();
+
+  // Save a new user
+  static Future<bool> saveUser({
+    required String name,
+    required String email,
+    required String password,
+    required String role,
+    int? age,
+    String? address,
+    String? phone,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      // Get existing users
+      List<Map<String, dynamic>> users = await getUsers();
+
+      // Check if user already exists
+      bool userExists = users.any((user) => user['email'] == email);
+      if (userExists) {
+        return false; // User already exists
+      }
+
+      // Add new user
+      final userData = {
+        'name': name,
+        'email': email,
+        'password': password, // In production, this should be hashed
+        'role': role,
+        'createdAt': DateTime.now().toIso8601String(),
+      };
+
+      // Add role-specific fields
+      if (role == 'user' && age != null) userData['age'] = age.toString();
+      if (role == 'user' && address != null) userData['address'] = address;
+      if (role == 'user' && phone != null) userData['phone'] = phone;
+
+      users.add(userData);
+
+      // Save updated users list
+      String usersJson = jsonEncode(users);
+      await prefs.setString(_usersKey, usersJson);
+
+      return true;
+    } catch (e) {
+      print('Error saving user: $e');
+      return false;
+    }
+  }
+
+  // Get all users
+  static Future<List<Map<String, dynamic>>> getUsers() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      String? usersJson = prefs.getString(_usersKey);
+
+      if (usersJson == null) {
+        return [];
+      }
+
+      List<dynamic> usersList = jsonDecode(usersJson);
+      return usersList.cast<Map<String, dynamic>>();
+    } catch (e) {
+      print('Error getting users: $e');
+      return [];
+    }
+  }
+
+  // Validate user login
+  static Future<Map<String, dynamic>?> validateLogin({
+    required String email,
+    required String password,
+    required String role,
+  }) async {
+    try {
+      List<Map<String, dynamic>> users = await getUsers();
+
+      // Find user with matching email, password, and role
+      Map<String, dynamic>? user = users
+          .cast<Map<String, dynamic>?>()
+          .firstWhere(
+            (user) =>
+                user != null &&
+                user['email'] == email &&
+                user['password'] == password &&
+                user['role'] == role,
+            orElse: () => null,
+          );
+
+      return user;
+    } catch (e) {
+      print('Error validating login: $e');
+      return null;
+    }
+  }
+
+  // Check if user exists by email
+  static Future<bool> userExists(String email) async {
+    try {
+      List<Map<String, dynamic>> users = await getUsers();
+      return users.any((user) => user['email'] == email);
+    } catch (e) {
+      print('Error checking user existence: $e');
+      return false;
+    }
+  }
+
+  // Get user by email
+  static Future<Map<String, dynamic>?> getUserByEmail(String email) async {
+    try {
+      List<Map<String, dynamic>> users = await getUsers();
+      return users.cast<Map<String, dynamic>?>().firstWhere(
+        (user) => user != null && user['email'] == email,
+        orElse: () => null,
+      );
+    } catch (e) {
+      print('Error getting user by email: $e');
+      return null;
+    }
+  }
+
+  // Clear all users (for testing purposes)
+  static Future<bool> clearAllUsers() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_usersKey);
+      return true;
+    } catch (e) {
+      print('Error clearing users: $e');
+      return false;
+    }
+  }
+
+  // Get users count
+  static Future<int> getUsersCount() async {
+    try {
+      List<Map<String, dynamic>> users = await getUsers();
+      return users.length;
+    } catch (e) {
+      print('Error getting users count: $e');
+      return 0;
+    }
+  }
+
+  // Get users by role
+  static Future<List<Map<String, dynamic>>> getUsersByRole(String role) async {
+    try {
+      List<Map<String, dynamic>> users = await getUsers();
+      return users.where((user) => user['role'] == role).toList();
+    } catch (e) {
+      print('Error getting users by role: $e');
+      return [];
+    }
+  }
+
+  // ---- Messages API ----
+  // Save a new message (e.g., from user Home page submission)
+  static Future<bool> saveMessage({
+    required String fromEmail,
+    required String fromName,
+    required String role,
+    required String message, // data field
+    String? phone,
+    String? location, // "lat, lng"
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final List<Map<String, dynamic>> messages = await getMessages();
+
+      messages.add({
+        'fromEmail': fromEmail,
+        'fromName': fromName,
+        'role': role,
+        'message': message,
+        'phone': phone,
+        'location': location,
+        'createdAt': DateTime.now().toIso8601String(),
+      });
+
+      await prefs.setString(_messagesKey, jsonEncode(messages));
+      return true;
+    } catch (e) {
+      print('Error saving message: $e');
+      return false;
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> getMessages() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final jsonStr = prefs.getString(_messagesKey);
+      if (jsonStr == null) return [];
+      final list = jsonDecode(jsonStr) as List<dynamic>;
+      return list.cast<Map<String, dynamic>>();
+    } catch (e) {
+      print('Error getting messages: $e');
+      return [];
+    }
+  }
+
+  static Future<int> getMessagesCount() async {
+    try {
+      final msgs = await getMessages();
+      return msgs.length;
+    } catch (e) {
+      print('Error getting messages count: $e');
+      return 0;
+    }
+  }
+
+  static Future<bool> clearAllMessages() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_messagesKey);
+      return true;
+    } catch (e) {
+      print('Error clearing messages: $e');
+      return false;
+    }
+  }
+
+  // ---- Current User Management ----
+  static Future<bool> setCurrentUser(Map<String, dynamic> user) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_currentUserKey, jsonEncode(user));
+      return true;
+    } catch (e) {
+      print('Error setting current user: $e');
+      return false;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> getCurrentUser() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userJson = prefs.getString(_currentUserKey);
+      if (userJson == null) return null;
+      return Map<String, dynamic>.from(jsonDecode(userJson));
+    } catch (e) {
+      print('Error getting current user: $e');
+      return null;
+    }
+  }
+
+  static Future<bool> clearCurrentUser() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_currentUserKey);
+      return true;
+    } catch (e) {
+      print('Error clearing current user: $e');
+      return false;
+    }
+  }
+
+  // ---- Reports Management ----
+  static Future<bool> saveReport({
+    required String reporterEmail,
+    required String reportText,
+    required String location,
+    required String phone,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final reports = await getReports();
+
+      reports.add({
+        'id': _uuid.v4(),
+        'reporterEmail': reporterEmail,
+        'reportText': reportText,
+        'location': location,
+        'dateReported': DateTime.now().toIso8601String().split('T')[0],
+        'phone': phone,
+        'createdAt': DateTime.now().toIso8601String(),
+        'status': 'new',
+      });
+
+      await prefs.setString(_reportsKey, jsonEncode(reports));
+      return true;
+    } catch (e) {
+      print('Error saving report: $e');
+      return false;
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> getReports() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final jsonStr = prefs.getString(_reportsKey);
+      if (jsonStr == null) return [];
+      final list = jsonDecode(jsonStr) as List<dynamic>;
+      return list.cast<Map<String, dynamic>>();
+    } catch (e) {
+      print('Error getting reports: $e');
+      return [];
+    }
+  }
+
+  static Future<int> getReportsCount() async {
+    try {
+      final reports = await getReports();
+      return reports.length;
+    } catch (e) {
+      print('Error getting reports count: $e');
+      return 0;
+    }
+  }
+
+  // ---- Samples Management ----
+  static Future<bool> saveSample({
+    required String collectedBy,
+    required String location,
+    required String date,
+    required String waterbodyName,
+    required double ph,
+    required double ppm,
+    required double temperature,
+    required String turbidity,
+    required double bod,
+    required double cod,
+    String? notes,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final samples = await getSamples();
+
+      samples.add({
+        'id': _uuid.v4(),
+        'collectedBy': collectedBy,
+        'location': location,
+        'date': date,
+        'waterbodyName': waterbodyName,
+        'ph': ph,
+        'ppm': ppm,
+        'temperature': temperature,
+        'turbidity': turbidity,
+        'bod': bod,
+        'cod': cod,
+        'notes': notes ?? '',
+        'createdAt': DateTime.now().toIso8601String(),
+      });
+
+      await prefs.setString(_samplesKey, jsonEncode(samples));
+      return true;
+    } catch (e) {
+      print('Error saving sample: $e');
+      return false;
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> getSamples() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final jsonStr = prefs.getString(_samplesKey);
+      if (jsonStr == null) return [];
+      final list = jsonDecode(jsonStr) as List<dynamic>;
+      return list.cast<Map<String, dynamic>>();
+    } catch (e) {
+      print('Error getting samples: $e');
+      return [];
+    }
+  }
+
+  // ---- Enhanced Messages ----
+  static Future<bool> sendMessage({
+    required String toEmail,
+    required String fromEmail,
+    required String text,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final messages = await getMessages();
+
+      messages.add({
+        'id': _uuid.v4(),
+        'toEmail': toEmail,
+        'fromEmail': fromEmail,
+        'text': text,
+        'createdAt': DateTime.now().toIso8601String(),
+      });
+
+      await prefs.setString(_messagesKey, jsonEncode(messages));
+      return true;
+    } catch (e) {
+      print('Error sending message: $e');
+      return false;
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> getMessagesForUser(
+    String email,
+  ) async {
+    try {
+      final messages = await getMessages();
+      return messages.where((msg) => msg['toEmail'] == email).toList();
+    } catch (e) {
+      print('Error getting messages for user: $e');
+      return [];
+    }
+  }
+
+  // ---- Clear All Data ----
+  static Future<bool> clearAllData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.clear();
+      return true;
+    } catch (e) {
+      print('Error clearing all data: $e');
+      return false;
+    }
+  }
+}
