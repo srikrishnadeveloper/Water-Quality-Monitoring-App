@@ -28,25 +28,23 @@ The demo build seeds two local accounts — `demo@water.local` for the reporter 
 - ✅ Secure logout with navigation reset
 
 ### 👤 User/Reporter Features
-- ✅ **Dashboard** with quick access to all features
-- ✅ **Water Quality Reports**:
+- ✅ **Offline-first field reporting** with an always-visible local-storage banner
+- ✅ **Structured water-quality reports**:
+  - Source type selection (community tap, school well, river edge, home storage)
+  - Low/medium/high urgency tagging
   - Location input (manual or GPS auto-fetch)
-  - Phone number field (pre-filled from profile)
-  - Multi-line data entry with **Speech-to-Text** 🎤
-  - Real-time location services with permission handling
-- ✅ **Message System**: Send messages/alerts to admin
-- ✅ **View Profile**: See user information
+  - Phone number field pre-filled from the reporter profile
+  - Multi-line observations with **Speech-to-Text** 🎤
+- ✅ **Local report history**: reporters can see every offline submission and its review status
+- ✅ **Demo review helpers**: explicit `WATER_DEMO` builds fill a deterministic GPS fix and demo voice transcript without changing normal production behavior
 - ✅ Role-based theming (Blue color scheme)
 
 ### 👨‍⚕️ Admin/Healthcare Worker Features
-- ✅ **Admin Dashboard**:
-  - Display total registered users count
-  - Display total messages/reports count
-  - Quick access to all admin functions
-- ✅ **View All Reports**: See all submitted water quality reports
-- ✅ **View All Messages**: Monitor user messages and alerts
-- ✅ **User Management**: View list of all registered users
-- ✅ **Data Management**: Clear all data functionality
+- ✅ **Operational dashboard** with reporter, report, needs-action and resolved counts
+- ✅ **Shared offline review queue** reading the same device-local reports written by reporters
+- ✅ **Workflow filters** for all, new, investigating and resolved reports
+- ✅ **Status actions**: start investigation, mark resolved, or reopen a report
+- ✅ **Evidence-rich report cards** with source type, urgency, reporter contact, location, timestamps and observations
 - ✅ Role-based theming (Orange color scheme)
 
 ### 🎤 Speech & Location Features
@@ -93,7 +91,7 @@ The demo build seeds two local accounts — `demo@water.local` for the reporter 
 - **State Management**: StatefulWidget (with Provider-ready structure)
 - **Local Storage**: SharedPreferences 2.2.2
 - **Location Services**: Geolocator 13.0.4
-- **Speech Recognition**: Speech-to-Text 6.6.2
+- **Speech Recognition**: Speech-to-Text 7.3.0
 - **Permissions**: Permission Handler 11.4.0
 - **Platform**: Android & iOS (tested on Android)
 
@@ -110,9 +108,8 @@ dependencies:
   hive_flutter: ^1.1.0
   shared_preferences: ^2.2.2
   
-  # Speech & Audio
-  flutter_tts: ^3.8.5
-  speech_to_text: ^6.6.2
+  # Speech
+  speech_to_text: ^7.3.0
   
   # Utilities
   uuid: ^4.4.0
@@ -184,16 +181,15 @@ flutter build ios --release
 
 2. **Submit Water Quality Report**
    - Login with your credentials
-   - Enter location (or tap 📍 to auto-fetch GPS)
-   - Enter phone number
-   - Enter water quality data:
-     - Type manually, OR
-     - Tap 🎤 "Speech" button and speak
-   - Tap "Submit"
+   - Choose the water-source type and urgency
+   - Enter location (or tap GPS to auto-fetch)
+   - Confirm the pre-filled phone number
+   - Enter field observations manually, or tap Voice for speech input
+   - Tap "Store report offline"
 
 3. **View Your Reports**
-   - Access from the dashboard
-   - See all your submitted reports
+   - Scroll to "My offline report history"
+   - See source, urgency, location, timestamp and the current review status
 
 ### For Healthcare Workers (Admins)
 
@@ -203,16 +199,12 @@ flutter build ios --release
    - Accept Terms & Conditions
    - Click "Sign Up"
 
-2. **Monitor Reports**
-   - Login to view the dashboard
-   - See total users and messages count
-   - Tap "View Reports" to see all submissions
-   - Tap "View Messages" to see user alerts
-
-3. **Manage Users**
-   - Tap "View Users" to see all registered users
-   - Review user information
-   - Monitor system usage
+2. **Monitor and Review Reports**
+   - Login to view the health-officer dashboard
+   - Review reporter/report/needs-action/resolved counts
+   - Filter the queue by new, investigating or resolved
+   - Open each evidence card for source, urgency, phone, location and observations
+   - Start investigation, mark resolved, or reopen reports; reporter history reflects the same status
 
 ## 📂 Project Structure
 
@@ -259,23 +251,22 @@ The app requires the following permissions:
 - [x] Session persistence
 
 ### User Features
-- [x] User dashboard with navigation
-- [x] Water quality report form
+- [x] Offline-first reporter dashboard
+- [x] Structured water-quality report form
+- [x] Water-source type and urgency metadata
 - [x] Location input (manual + GPS auto-fetch)
 - [x] Phone number field (pre-filled)
-- [x] Multi-line text input for data
+- [x] Multi-line text input for field observations
 - [x] Speech-to-text for data entry
-- [x] Message submission to admin
-- [x] View own reports
+- [x] Local report history with live review status
 
 ### Admin Features
-- [x] Admin dashboard with statistics
-- [x] User count display
-- [x] Message count display
-- [x] View all user reports
-- [x] View all messages
-- [x] View all users
-- [x] Clear all data functionality
+- [x] Health-officer dashboard with operational statistics
+- [x] Reporter/report/needs-action/resolved counts
+- [x] Shared device-local review queue
+- [x] New/investigating/resolved filters
+- [x] Start-investigation, mark-resolved and reopen actions
+- [x] Evidence-rich report cards with contact and location metadata
 
 ### Technical Features
 - [x] Offline-first data storage
@@ -295,15 +286,13 @@ The app requires the following permissions:
 - [ ] **Report Export**: Export reports to JSON/CSV format
 - [ ] **Share Functionality**: Share reports via email/messaging
 - [ ] **Data Backup/Restore**: Export and import all data
-- [ ] **Offline Indicator**: Show connectivity status banner
 
 ### Medium Priority
 - [ ] **Sample Collection**: Enhanced water sample tracking
 - [ ] **Report Categories**: Categorize water quality issues
 - [ ] **Photo Attachments**: Add images to reports
-- [ ] **Report Status**: Track report processing status
 - [ ] **Notifications**: Local notifications for admin alerts
-- [ ] **Search & Filter**: Search reports by location/date
+- [ ] **Advanced Search**: Search reports by location, notes and date
 - [ ] **Data Visualization**: Charts and graphs for trends
 
 ### Low Priority
@@ -329,11 +318,11 @@ flutter test --coverage
 
 ## 🐛 Known Issues
 
-1. **Speech-to-Text Build Issue**: The app currently uses `speech_to_text: ^6.6.2` which has some Android build compatibility issues. May need to upgrade to `^7.3.0` when network allows.
+1. **Speech recognition availability**: Web/browser speech support depends on the browser and microphone permission. Explicit `WATER_DEMO` builds include a demo transcript fallback so the workflow can be reviewed without hardware; production builds use the real speech plugin only.
 
-2. **Location Permission**: On first launch, location permissions need to be manually granted for auto-fetch to work.
+2. **Location Permission**: On first launch, location permissions need to be manually granted for auto-fetch to work. Explicit demo builds fill a deterministic local coordinate for review.
 
-3. **Network Dependencies**: Some dependencies (`flutter_tts`, `connectivity_plus`, `path_provider`, `share_plus`) are temporarily disabled due to build issues. These will be re-enabled once network connectivity is stable.
+3. **Device-local scope**: Reports and users are stored locally on the device/browser profile. There is no backend or cross-device sync yet; cloud sync remains a low-priority enhancement.
 
 ## 🤝 Contributing
 

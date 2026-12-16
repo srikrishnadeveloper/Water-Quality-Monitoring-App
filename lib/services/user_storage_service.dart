@@ -155,17 +155,36 @@ class UserStorageService {
         fromEmail: 'demo@water.local',
         fromName: 'Demo Reporter',
         role: 'user',
-        message: 'Water appears cloudy after heavy rain near the school well.',
+        message:
+            'Water appears cloudy after heavy rain near the school well. Children use this source before class.',
         phone: '9840012345',
         location: '11.016800, 76.955800',
+        sourceType: 'School well',
+        urgency: 'high',
       );
       await saveMessage(
         fromEmail: 'demo@water.local',
         fromName: 'Demo Reporter',
         role: 'user',
-        message: 'Chlorine smell reported at the community tap this morning.',
+        message:
+            'Chlorine smell reported at the community tap this morning; residents are asking whether it is safe to drink.',
         phone: '9840012345',
         location: '11.018200, 76.958100',
+        sourceType: 'Community tap',
+        urgency: 'medium',
+        status: 'investigating',
+      );
+      await saveMessage(
+        fromEmail: 'demo@water.local',
+        fromName: 'Demo Reporter',
+        role: 'user',
+        message:
+            'River water near the footbridge looks clear today with no visible foam or odour.',
+        phone: '9840012345',
+        location: '11.020100, 76.960400',
+        sourceType: 'River edge',
+        urgency: 'low',
+        status: 'resolved',
       );
     }
   }
@@ -213,19 +232,27 @@ class UserStorageService {
     required String message, // data field
     String? phone,
     String? location, // "lat, lng"
+    String? sourceType,
+    String? urgency,
+    String? status,
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final List<Map<String, dynamic>> messages = await getMessages();
 
       messages.add({
+        'id': _uuid.v4(),
         'fromEmail': fromEmail,
         'fromName': fromName,
         'role': role,
         'message': message,
         'phone': phone,
         'location': location,
+        'sourceType': sourceType ?? 'Water source',
+        'urgency': urgency ?? 'medium',
+        'status': status ?? 'new',
         'createdAt': DateTime.now().toIso8601String(),
+        'updatedAt': DateTime.now().toIso8601String(),
       });
 
       await prefs.setString(_messagesKey, jsonEncode(messages));
@@ -241,11 +268,56 @@ class UserStorageService {
       final prefs = await SharedPreferences.getInstance();
       final jsonStr = prefs.getString(_messagesKey);
       if (jsonStr == null) return [];
-      final list = jsonDecode(jsonStr) as List<dynamic>;
-      return list.cast<Map<String, dynamic>>();
+      final list = (jsonDecode(jsonStr) as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+      var migrated = false;
+      for (final message in list) {
+        if ((message['id'] ?? '').toString().isEmpty) {
+          message['id'] = _uuid.v4();
+          migrated = true;
+        }
+        if ((message['status'] ?? '').toString().isEmpty) {
+          message['status'] = 'new';
+          migrated = true;
+        }
+        if ((message['urgency'] ?? '').toString().isEmpty) {
+          message['urgency'] = 'medium';
+          migrated = true;
+        }
+        if ((message['sourceType'] ?? '').toString().isEmpty) {
+          message['sourceType'] = 'Water source';
+          migrated = true;
+        }
+      }
+      if (migrated) {
+        await prefs.setString(_messagesKey, jsonEncode(list));
+      }
+      return list;
     } catch (e) {
       print('Error getting messages: $e');
       return [];
+    }
+  }
+
+  static Future<bool> updateMessageStatus(String id, String status) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final messages = await getMessages();
+      var found = false;
+      for (final message in messages) {
+        if (message['id'] == id) {
+          message['status'] = status;
+          message['updatedAt'] = DateTime.now().toIso8601String();
+          found = true;
+          break;
+        }
+      }
+      if (!found) return false;
+      await prefs.setString(_messagesKey, jsonEncode(messages));
+      return true;
+    } catch (e) {
+      print('Error updating message status: $e');
+      return false;
     }
   }
 

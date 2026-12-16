@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:speech_to_text/speech_to_text.dart';
-// import 'package:connectivity_plus/connectivity_plus.dart'; // Temporarily disabled
 import '../services/user_storage_service.dart';
 
 class HomePage extends StatefulWidget {
@@ -15,7 +14,8 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
-  // Controllers for fields
+  static const _demoMode = String.fromEnvironment('WATER_DEMO') == 'true';
+
   final TextEditingController _locationController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _dataController = TextEditingController();
@@ -23,19 +23,29 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   late AnimationController _animationController;
   late Animation<double> _animation;
   bool _locLoading = false;
-  
-  // Speech to text functionality
+  bool _submitting = false;
+
   final SpeechToText _speechToText = SpeechToText();
   bool _speechEnabled = false;
   bool _speechListening = false;
 
-  // Connectivity - temporarily disabled due to network issues
-  // bool _isOffline = false;
-  // StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+  String _sourceType = 'Community tap';
+  String _urgency = 'medium';
+  List<Map<String, dynamic>> _myReports = [];
+  bool _historyLoading = true;
+
+  static const _sources = [
+    'Community tap',
+    'School well',
+    'River edge',
+    'Home storage',
+  ];
+  static const _urgencies = ['low', 'medium', 'high'];
 
   @override
   void initState() {
     super.initState();
+    _phoneController.text = (widget.user['phone'] ?? '').toString();
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 1200),
       vsync: this,
@@ -43,15 +53,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     _animation = Tween<double>(begin: 1.0, end: 1.1).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
-    
-    // Initialize speech to text
     _initializeSpeech();
-
-    // Initialize connectivity - temporarily disabled
-    // _initConnectivity();
-    // _connectivitySubscription = Connectivity().onConnectivityChanged.listen(
-    //   _updateConnectionStatus,
-    // );
+    _loadMyReports();
   }
 
   @override
@@ -60,60 +63,62 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     _phoneController.dispose();
     _dataController.dispose();
     _animationController.dispose();
-    // _connectivitySubscription?.cancel(); // Temporarily disabled
     super.dispose();
   }
 
-  // Temporarily disabled connectivity functions
-  /*
-  Future<void> _initConnectivity() async {
-    try {
-      final result = await Connectivity().checkConnectivity();
-      await _updateConnectionStatus(result);
-    } catch (e) {
-      setState(() => _isOffline = true);
-    }
-  }
-
-  Future<void> _updateConnectionStatus(List<ConnectivityResult> results) async {
-    setState(() {
-      _isOffline = results.contains(ConnectivityResult.none);
-    });
-  }
-  */
-
-  // Speech to text functions
   Future<void> _initializeSpeech() async {
-    _speechEnabled = await _speechToText.initialize();
-    setState(() {});
+    try {
+      _speechEnabled = await _speechToText.initialize();
+    } catch (_) {
+      _speechEnabled = false;
+    }
+    if (mounted) setState(() {});
   }
 
   Future<void> _startListening() async {
-    if (_speechEnabled && !_speechListening) {
-      setState(() => _speechListening = true);
-      await _speechToText.listen(
-        onResult: (result) {
-          setState(() {
-            _dataController.text = result.recognizedWords;
-            if (result.finalResult) {
-              _speechListening = false;
-            }
-          });
-        },
-        listenFor: const Duration(seconds: 30),
-        pauseFor: const Duration(seconds: 3),
-        listenOptions: SpeechListenOptions(
-          cancelOnError: true,
-          partialResults: true,
-        ),
-      );
-    }
+    if (!_speechEnabled || _speechListening) return;
+    setState(() => _speechListening = true);
+    await _speechToText.listen(
+      onResult: (result) {
+        setState(() {
+          _dataController.text = result.recognizedWords;
+          if (result.finalResult) _speechListening = false;
+        });
+      },
+      listenFor: const Duration(seconds: 30),
+      pauseFor: const Duration(seconds: 3),
+      listenOptions: SpeechListenOptions(
+        cancelOnError: true,
+        partialResults: true,
+      ),
+    );
   }
 
   Future<void> _stopListening() async {
+    if (!_speechListening) return;
+    await _speechToText.stop();
+    if (mounted) setState(() => _speechListening = false);
+  }
+
+  Future<void> _handleSpeechPressed() async {
     if (_speechListening) {
-      await _speechToText.stop();
-      setState(() => _speechListening = false);
+      await _stopListening();
+      return;
+    }
+    if (_demoMode) {
+      setState(() => _speechListening = true);
+      await Future.delayed(const Duration(milliseconds: 850));
+      if (!mounted) return;
+      setState(() {
+        _dataController.text =
+            'Turbidity is high and there is a slight sewage smell near the community tap. Families have stopped using it for drinking water this morning.';
+        _speechListening = false;
+      });
+      _showSnack('Demo voice transcript inserted', color: Colors.green);
+      return;
+    }
+    if (_speechEnabled) {
+      await _startListening();
     }
   }
 
@@ -129,6 +134,21 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   Future<void> _autoFetchLocation() async {
+    if (_demoMode) {
+      setState(() => _locLoading = true);
+      _animationController.repeat(reverse: true);
+      await Future.delayed(const Duration(milliseconds: 850));
+      if (!mounted) return;
+      setState(() {
+        _locationController.text = '11.016841, 76.955832';
+        _locLoading = false;
+      });
+      _animationController.stop();
+      _animationController.reset();
+      _showSnack('Demo GPS fix filled locally', color: Colors.green);
+      return;
+    }
+
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
@@ -166,7 +186,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           timeLimit: const Duration(seconds: 15),
         );
       } on TimeoutException {
-        // Fallback to last known position if immediate fetch times out
         final last = await Geolocator.getLastKnownPosition();
         if (last != null) {
           pos = last;
@@ -179,8 +198,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             '${pos.latitude.toStringAsFixed(6)}, ${pos.longitude.toStringAsFixed(6)}';
       });
     } catch (e) {
-      _animationController.stop();
-      _animationController.reset();
       _showSnack('Failed to fetch location: $e', color: Colors.red);
     } finally {
       _animationController.stop();
@@ -189,18 +206,33 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     }
   }
 
+  Future<void> _loadMyReports() async {
+    final email = (widget.user['email'] ?? '').toString();
+    final messages = await UserStorageService.getMessages();
+    if (!mounted) return;
+    setState(() {
+      _myReports = messages
+          .where((m) => m['fromEmail'] == email)
+          .toList()
+          .reversed
+          .toList();
+      _historyLoading = false;
+    });
+  }
+
   Future<void> _submit() async {
     final loc = _locationController.text.trim();
     final phone = _phoneController.text.trim();
     final data = _dataController.text.trim();
     if (loc.isEmpty || phone.isEmpty || data.isEmpty) {
       _showSnack(
-        'Please fill location, phone number, and data.',
+        'Please fill location, phone number, and water-quality observations.',
         color: Colors.red,
       );
       return;
     }
-    // Persist the message so Admin can see it
+    if (_submitting) return;
+    setState(() => _submitting = true);
     final ok = await UserStorageService.saveMessage(
       fromEmail: (widget.user['email'] ?? '').toString(),
       fromName: (widget.user['name'] ?? '').toString(),
@@ -208,38 +240,235 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       message: data,
       phone: phone,
       location: loc,
+      sourceType: _sourceType,
+      urgency: _urgency,
     );
+    if (!mounted) return;
+    setState(() => _submitting = false);
     if (ok) {
+      _dataController.clear();
+      await _loadMyReports();
       _showSnack(
-        'Submitted: Location=$loc, Phone=$phone, Data=$data',
+        'Report stored offline and queued for the health officer',
         color: Colors.green,
       );
-      // Optionally clear data field after submit
-      // setState(() { _dataController.clear(); });
     } else {
-      _showSnack('Failed to save message. Please retry.', color: Colors.red);
+      _showSnack(
+        'Failed to save report locally. Please retry.',
+        color: Colors.red,
+      );
     }
+  }
+
+  Color _statusColor(String status) {
+    switch (status) {
+      case 'resolved':
+        return Colors.green.shade700;
+      case 'investigating':
+        return Colors.orange.shade700;
+      default:
+        return Colors.blue.shade700;
+    }
+  }
+
+  String _statusLabel(String status) {
+    switch (status) {
+      case 'resolved':
+        return 'Resolved';
+      case 'investigating':
+        return 'Investigating';
+      default:
+        return 'New report';
+    }
+  }
+
+  Color _urgencyColor(String urgency) {
+    switch (urgency) {
+      case 'high':
+        return Colors.red.shade700;
+      case 'low':
+        return Colors.green.shade700;
+      default:
+        return Colors.amber.shade800;
+    }
+  }
+
+  String _formatTime(String? iso) {
+    final parsed = DateTime.tryParse(iso ?? '');
+    if (parsed == null) return 'local device time unavailable';
+    final local = parsed.toLocal();
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${two(local.day)}/${two(local.month)} ${two(local.hour)}:${two(local.minute)}';
+  }
+
+  Widget _sectionTitle(String title, String subtitle) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            subtitle,
+            style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _choiceRow({
+    required String label,
+    required List<String> values,
+    required String selected,
+    required ValueChanged<String> onSelected,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+        ),
+        const SizedBox(height: 7),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: values.map((value) {
+            final active = selected == value;
+            return ChoiceChip(
+              label: Text(value),
+              selected: active,
+              onSelected: (_) => onSelected(value),
+              selectedColor: Colors.blue.shade100,
+              labelStyle: TextStyle(
+                color: active ? Colors.blue.shade900 : Colors.black87,
+                fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+              ),
+              side: BorderSide(
+                color: active ? Colors.blue.shade500 : Colors.grey.shade300,
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _inputCard({required Widget child}) {
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: Padding(padding: const EdgeInsets.all(16), child: child),
+    );
+  }
+
+  InputDecoration _inputDecoration(String label, String hint) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: Colors.grey.shade300),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+    );
+  }
+
+  Widget _statusPill(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.11),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withOpacity(0.32)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+
+  Widget _reportCard(Map<String, dynamic> report) {
+    final status = (report['status'] ?? 'new').toString();
+    final urgency = (report['urgency'] ?? 'medium').toString();
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    (report['sourceType'] ?? 'Water source').toString(),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+                _statusPill(_statusLabel(status), _statusColor(status)),
+              ],
+            ),
+            const SizedBox(height: 7),
+            Text(
+              (report['message'] ?? '').toString(),
+              style: const TextStyle(height: 1.35),
+            ),
+            const SizedBox(height: 9),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                _statusPill('$urgency urgency', _urgencyColor(urgency)),
+                _statusPill(
+                  (report['location'] ?? 'no location').toString(),
+                  Colors.blueGrey,
+                ),
+                _statusPill(
+                  _formatTime(report['createdAt']?.toString()),
+                  Colors.grey.shade700,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = widget.user['role'] == 'admin'
-        ? Colors.orange.shade600
-        : Colors.blue.shade600;
-    final backgroundColor = widget.user['role'] == 'admin'
-        ? Colors.orange.shade50
-        : Colors.blue.shade50;
+    final primaryColor = Colors.blue.shade600;
+    final speechAvailable = _speechEnabled || _demoMode;
 
     return Scaffold(
-      backgroundColor: backgroundColor,
+      backgroundColor: Colors.blue.shade50,
       appBar: AppBar(
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         elevation: 0,
-        title: Text('Welcome, ${widget.user['name']}'),
+        title: Text('Reporter — ${widget.user['name']}'),
         actions: [
           IconButton(
             onPressed: () {
+              ScaffoldMessenger.of(context).clearSnackBars();
               Navigator.of(
                 context,
               ).pushNamedAndRemoveUntil('/', (route) => false);
@@ -250,220 +479,262 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         ],
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            // Offline banner - temporarily disabled
-            /*
-            if (_isOffline)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                color: Colors.red.shade100,
-                child: Row(
-                  children: [
-                    Icon(Icons.cloud_off, color: Colors.red.shade700, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'You are offline. Data will be stored locally.',
-                        style: TextStyle(
-                          color: Colors.red.shade700,
-                          fontSize: 14,
+        child: RefreshIndicator(
+          onRefresh: _loadMyReports,
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 880),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        margin: const EdgeInsets.only(bottom: 14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: Colors.blue.shade100),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.cloud_off_outlined,
+                              color: Colors.blue.shade700,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Offline-first field reporting',
+                                    style: TextStyle(
+                                      color: Colors.blue.shade900,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Reports are stored on this device immediately, remain available without a network, and carry a review status shared with the health officer dashboard.',
+                                    style: TextStyle(
+                                      color: Colors.grey.shade700,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            */
-            // Main content
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16.0,
-                  vertical: 12.0,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Row 1: Location (manual + auto fetch)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _locationController,
-                            style: const TextStyle(fontSize: 16),
-                            decoration: InputDecoration(
-                              labelText: 'Location',
-                              hintText: 'Enter location (lat, lng)',
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(
-                                  color: Colors.grey.shade300,
-                                ),
-                              ),
-                              filled: true,
-                              fillColor: Colors.white,
+                      _sectionTitle(
+                        'New water-quality report',
+                        'Voice note, GPS fix, source type and urgency become one offline record.',
+                      ),
+                      _inputCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _choiceRow(
+                              label: 'Water source',
+                              values: _sources,
+                              selected: _sourceType,
+                              onSelected: (value) =>
+                                  setState(() => _sourceType = value),
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        AnimatedBuilder(
-                          animation: _animation,
-                          builder: (context, child) {
-                            return Transform.scale(
-                              scale: _locLoading ? _animation.value : 1.0,
-                              child: OutlinedButton.icon(
-                                onPressed: _locLoading
-                                    ? null
-                                    : _autoFetchLocation,
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 10,
+                            const SizedBox(height: 14),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _locationController,
+                                    decoration: _inputDecoration(
+                                      'Location',
+                                      'Enter location or use GPS',
+                                    ),
                                   ),
                                 ),
-                                icon: _locLoading
-                                    ? SizedBox(
-                                        width: 16,
-                                        height: 16,
+                                const SizedBox(width: 8),
+                                AnimatedBuilder(
+                                  animation: _animation,
+                                  builder: (context, child) {
+                                    return Transform.scale(
+                                      scale: _locLoading
+                                          ? _animation.value
+                                          : 1.0,
+                                      child: OutlinedButton.icon(
+                                        onPressed: _locLoading
+                                            ? null
+                                            : _autoFetchLocation,
+                                        icon: _locLoading
+                                            ? SizedBox(
+                                                width: 16,
+                                                height: 16,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                      color: primaryColor,
+                                                    ),
+                                              )
+                                            : Icon(
+                                                Icons.my_location,
+                                                color: primaryColor,
+                                                size: 18,
+                                              ),
+                                        label: Text(
+                                          'GPS',
+                                          style: TextStyle(
+                                            color: primaryColor,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: _phoneController,
+                              keyboardType: TextInputType.phone,
+                              decoration: _inputDecoration(
+                                'Contact phone',
+                                'Phone number',
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            _choiceRow(
+                              label: 'Urgency',
+                              values: _urgencies,
+                              selected: _urgency,
+                              onSelected: (value) =>
+                                  setState(() => _urgency = value),
+                            ),
+                            const SizedBox(height: 14),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _dataController,
+                                    maxLines: 5,
+                                    minLines: 3,
+                                    decoration: _inputDecoration(
+                                      'Field observations',
+                                      'Describe colour, smell, turbidity, usage risk or voice your report',
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                OutlinedButton.icon(
+                                  onPressed: (speechAvailable || _demoMode)
+                                      ? _handleSpeechPressed
+                                      : null,
+                                  icon: Icon(
+                                    _speechListening
+                                        ? Icons.mic
+                                        : Icons.mic_none,
+                                    color: _speechListening
+                                        ? Colors.red
+                                        : ((speechAvailable || _demoMode)
+                                              ? primaryColor
+                                              : Colors.grey),
+                                    size: 19,
+                                  ),
+                                  label: Text(
+                                    _speechListening ? 'Stop' : 'Voice',
+                                    style: TextStyle(
+                                      color: _speechListening
+                                          ? Colors.red
+                                          : ((speechAvailable || _demoMode)
+                                                ? primaryColor
+                                                : Colors.grey),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                onPressed: _submitting ? null : _submit,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.green.shade600,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 13,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                icon: _submitting
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          color: primaryColor,
+                                          color: Colors.white,
                                         ),
                                       )
-                                    : Icon(
-                                        Icons.my_location,
-                                        color: primaryColor,
-                                        size: 18,
+                                    : const Icon(
+                                        Icons.cloud_done_outlined,
+                                        size: 20,
                                       ),
                                 label: Text(
-                                  'Auto',
-                                  style: TextStyle(
-                                    color: primaryColor,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                  _submitting
+                                      ? 'Saving offline…'
+                                      : 'Store report offline',
                                 ),
                               ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Row 2: Phone number (manual)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _phoneController,
-                            keyboardType: TextInputType.phone,
-                            style: const TextStyle(fontSize: 16),
-                            decoration: InputDecoration(
-                              labelText: 'Phone Number',
-                              hintText: 'Phone number',
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(
-                                  color: Colors.grey.shade300,
-                                ),
-                              ),
-                              filled: true,
-                              fillColor: Colors.white,
                             ),
-                          ),
+                          ],
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Row 3: Data (manual + auto fill)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _dataController,
-                            style: const TextStyle(fontSize: 16),
-                            maxLines: 4,
-                            minLines: 2,
-                            decoration: InputDecoration(
-                              labelText: 'Water Quality Data',
-                              hintText: 'Enter water quality data or use speech-to-text',
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 12,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(
-                                  color: Colors.grey.shade300,
-                                ),
-                              ),
-                              filled: true,
-                              fillColor: Colors.white,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        OutlinedButton.icon(
-                          onPressed: _speechEnabled
-                              ? (_speechListening ? _stopListening : _startListening)
-                              : null,
-                          icon: Icon(
-                            _speechListening ? Icons.mic : Icons.mic_none,
-                            color: _speechListening 
-                                ? Colors.red 
-                                : (_speechEnabled ? primaryColor : Colors.grey),
-                            size: 18,
-                          ),
-                          label: Text(
-                            _speechListening ? 'Stop' : 'Speech',
-                            style: TextStyle(
-                              color: _speechListening 
-                                  ? Colors.red 
-                                  : (_speechEnabled ? primaryColor : Colors.grey),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Submit button
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: _submit,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green.shade600,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        icon: const Icon(Icons.send, size: 20),
-                        label: const Text('Submit'),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _sectionTitle(
+                              'My offline report history',
+                              'The status changes when the health officer reviews the shared local queue.',
+                            ),
+                          ),
+                          if (_historyLoading)
+                            const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                        ],
+                      ),
+                      if (!_historyLoading && _myReports.isEmpty)
+                        const Card(
+                          child: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text(
+                              'No reports stored on this device yet.',
+                            ),
+                          ),
+                        )
+                      else
+                        ..._myReports.map(_reportCard),
+                      const SizedBox(height: 24),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
