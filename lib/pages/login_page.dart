@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'registration_page.dart';
 import 'home_page.dart';
@@ -18,12 +19,33 @@ class _LoginPageState extends State<LoginPage> {
   bool _obscurePassword = true;
   bool _isLoading = false;
   String _selectedRole = 'user'; // 'user' or 'admin'
+  static const _demoMode = String.fromEnvironment('WATER_DEMO') == 'true';
+
+  @override
+  void initState() {
+    super.initState();
+    if (_demoMode) {
+      _emailController.text = 'demo@water.local';
+      _passwordController.text = 'demo123';
+    }
+  }
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  void _selectRole(String role) {
+    setState(() {
+      _selectedRole = role;
+      if (_demoMode) {
+        _emailController.text = role == 'admin'
+            ? 'admin@water.local'
+            : 'demo@water.local';
+      }
+    });
   }
 
   void _handleLogin() async {
@@ -146,7 +168,7 @@ class _LoginPageState extends State<LoginPage> {
                           subtitle: Text(
                             '${user['email'] ?? 'No email'}\n'
                             'Role: ${user['role'] ?? 'Unknown'}\n'
-                            'Password: ${user['password'] ?? 'No password'}',
+                            'Password: ••••••••',
                           ),
                           isThreeLine: true,
                         ),
@@ -263,18 +285,27 @@ class _LoginPageState extends State<LoginPage> {
                     fontWeight: FontWeight.w400,
                   ),
                 ),
-                const SizedBox(height: 50),
+                if (_demoMode)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 36),
+                    child: Text(
+                      'Demo build · password demo123',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.black54,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  )
+                else
+                  const SizedBox(height: 50),
 
                 // Role Selection Cards
                 Row(
                   children: [
                     Expanded(
                       child: GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _selectedRole = 'user';
-                          });
-                        },
+                        onTap: () => _selectRole('user'),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
                           padding: const EdgeInsets.all(20),
@@ -325,11 +356,7 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(width: 20),
                     Expanded(
                       child: GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _selectedRole = 'admin';
-                          });
-                        },
+                        onTap: () => _selectRole('admin'),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
                           padding: const EdgeInsets.all(20),
@@ -582,7 +609,7 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 40),
 
                 // Debug: Show stored users (remove in production)
-                if (true) // Set to false in production
+                if (kDebugMode)
                   Container(
                     margin: const EdgeInsets.symmetric(vertical: 16),
                     child: Row(

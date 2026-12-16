@@ -6,6 +6,16 @@ A Flutter-based mobile application for reporting and monitoring water quality is
 
 This app enables community reporters to submit water quality reports with location data and voice input, while healthcare workers can monitor submissions, manage users, and collect sample data. All data is stored locally on the device, ensuring the app works completely offline.
 
+## Demo web build
+
+For screenshots, design review, or a credential-free walkthrough, build the explicit demo mode:
+
+```bash
+flutter build web --dart-define=WATER_DEMO=true
+```
+
+The demo build seeds two local accounts — `demo@water.local` for the reporter role and `admin@water.local` for the healthcare-worker role. Both use the password `demo123`. Demo data remains local to the browser/device; leave `WATER_DEMO` unset for normal registration and authentication.
+
 ## ✨ Features
 
 ### 🔐 Authentication & User Management

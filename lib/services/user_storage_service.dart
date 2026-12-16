@@ -131,6 +131,45 @@ class UserStorageService {
     }
   }
 
+  // Seed a small, explicit demo dataset for screenshot and review builds.
+  static Future<void> seedDemoData() async {
+    await saveUser(
+      name: 'Demo Reporter',
+      email: 'demo@water.local',
+      password: 'demo123',
+      role: 'user',
+      age: 28,
+      address: 'Coimbatore',
+      phone: '9840012345',
+    );
+    await saveUser(
+      name: 'Demo Health Officer',
+      email: 'admin@water.local',
+      password: 'demo123',
+      role: 'admin',
+    );
+
+    final messages = await getMessages();
+    if (messages.isEmpty) {
+      await saveMessage(
+        fromEmail: 'demo@water.local',
+        fromName: 'Demo Reporter',
+        role: 'user',
+        message: 'Water appears cloudy after heavy rain near the school well.',
+        phone: '9840012345',
+        location: '11.016800, 76.955800',
+      );
+      await saveMessage(
+        fromEmail: 'demo@water.local',
+        fromName: 'Demo Reporter',
+        role: 'user',
+        message: 'Chlorine smell reported at the community tap this morning.',
+        phone: '9840012345',
+        location: '11.018200, 76.958100',
+      );
+    }
+  }
+
   // Clear all users (for testing purposes)
   static Future<bool> clearAllUsers() async {
     try {

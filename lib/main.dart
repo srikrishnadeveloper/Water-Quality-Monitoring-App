@@ -1,7 +1,14 @@
 import 'package:flutter/material.dart';
 import 'pages/login_page.dart';
+import 'services/user_storage_service.dart';
 
-void main() {
+const demoMode = String.fromEnvironment('WATER_DEMO') == 'true';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (demoMode) {
+    await UserStorageService.seedDemoData();
+  }
   runApp(const MyApp());
 }
 
