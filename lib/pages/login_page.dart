@@ -231,76 +231,133 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final compactHeight = MediaQuery.sizeOf(context).height < 520;
+
     return Scaffold(
       backgroundColor: Colors.blue.shade50,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 32.0,
-              vertical: 24.0,
+            padding: EdgeInsets.symmetric(
+              horizontal: compactHeight ? 20.0 : 32.0,
+              vertical: compactHeight ? 8.0 : 24.0,
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const SizedBox(height: 24),
+                  if (!compactHeight) ...[
+                    const SizedBox(height: 24),
 
-                  // App Logo/Title
-                  Container(
-                    padding: const EdgeInsets.all(30),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.shade600,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.blue.withOpacity(0.3),
-                          blurRadius: 20,
-                          offset: const Offset(0, 10),
+                    // App Logo/Title
+                    Container(
+                      padding: const EdgeInsets.all(30),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.shade600,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.blue.withOpacity(0.3),
+                            blurRadius: 20,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.water_drop,
+                        size: 80,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 50),
+
+                    const Text(
+                      'Welcome Back',
+                      style: TextStyle(
+                        fontSize: 36,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Sign in to your account',
+                      style: TextStyle(
+                        fontSize: 18,
+                        color: Colors.grey,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                    if (_demoMode)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 36),
+                        child: Text(
+                          'Demo build · password demo123',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.black54,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      )
+                    else
+                      const SizedBox(height: 28),
+                  ] else ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.blue.shade600,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.blue.withOpacity(0.24),
+                                blurRadius: 12,
+                                offset: const Offset(0, 5),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.water_drop,
+                            size: 36,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 13),
+                        Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'Welcome Back',
+                                style: TextStyle(
+                                  fontSize: 25,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                  letterSpacing: -0.4,
+                                ),
+                              ),
+                              Text(
+                                _demoMode
+                                    ? 'Sign in · demo password demo123'
+                                    : 'Sign in to your account',
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  color: Colors.grey,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
-                    child: const Icon(
-                      Icons.water_drop,
-                      size: 80,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 50),
-
-                  const Text(
-                    'Welcome Back',
-                    style: TextStyle(
-                      fontSize: 36,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Sign in to your account',
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: Colors.grey,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                  if (_demoMode)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 36),
-                      child: Text(
-                        'Demo build · password demo123',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.black54,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    )
-                  else
-                    const SizedBox(height: 28),
+                  ],
 
                   // Role Selection Cards
                   Row(
@@ -310,7 +367,7 @@ class _LoginPageState extends State<LoginPage> {
                           onTap: () => _selectRole('user'),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.all(20),
+                            padding: EdgeInsets.all(compactHeight ? 8 : 20),
                             decoration: BoxDecoration(
                               color: _selectedRole == 'user'
                                   ? Colors.blue.shade600
@@ -334,7 +391,7 @@ class _LoginPageState extends State<LoginPage> {
                               children: [
                                 Icon(
                                   Icons.person,
-                                  size: 40,
+                                  size: compactHeight ? 24 : 40,
                                   color: _selectedRole == 'user'
                                       ? Colors.white
                                       : Colors.blue.shade600,
@@ -343,7 +400,7 @@ class _LoginPageState extends State<LoginPage> {
                                 Text(
                                   'User',
                                   style: TextStyle(
-                                    fontSize: 16,
+                                    fontSize: compactHeight ? 14 : 16,
                                     fontWeight: FontWeight.bold,
                                     color: _selectedRole == 'user'
                                         ? Colors.white
@@ -361,7 +418,7 @@ class _LoginPageState extends State<LoginPage> {
                           onTap: () => _selectRole('admin'),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.all(20),
+                            padding: EdgeInsets.all(compactHeight ? 8 : 20),
                             decoration: BoxDecoration(
                               color: _selectedRole == 'admin'
                                   ? Colors.orange.shade600
@@ -385,7 +442,7 @@ class _LoginPageState extends State<LoginPage> {
                               children: [
                                 Icon(
                                   Icons.admin_panel_settings,
-                                  size: 40,
+                                  size: compactHeight ? 24 : 40,
                                   color: _selectedRole == 'admin'
                                       ? Colors.white
                                       : Colors.orange.shade600,
@@ -394,7 +451,7 @@ class _LoginPageState extends State<LoginPage> {
                                 Text(
                                   'Admin',
                                   style: TextStyle(
-                                    fontSize: 16,
+                                    fontSize: compactHeight ? 14 : 16,
                                     fontWeight: FontWeight.bold,
                                     color: _selectedRole == 'admin'
                                         ? Colors.white
@@ -408,7 +465,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 28),
+                  SizedBox(height: compactHeight ? 14 : 28),
 
                   // Login Form
                   Card(
@@ -418,7 +475,7 @@ class _LoginPageState extends State<LoginPage> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.all(32.0),
+                      padding: EdgeInsets.all(compactHeight ? 18.0 : 32.0),
                       child: Form(
                         key: _formKey,
                         child: Column(
@@ -455,9 +512,9 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                                 filled: true,
                                 fillColor: Colors.grey.shade50,
-                                contentPadding: const EdgeInsets.symmetric(
+                                contentPadding: EdgeInsets.symmetric(
                                   horizontal: 20,
-                                  vertical: 20,
+                                  vertical: compactHeight ? 12 : 20,
                                 ),
                               ),
                               validator: (value) {
@@ -470,7 +527,7 @@ class _LoginPageState extends State<LoginPage> {
                                 return null;
                               },
                             ),
-                            const SizedBox(height: 24),
+                            SizedBox(height: compactHeight ? 12 : 24),
 
                             // Password Field
                             TextFormField(
@@ -517,9 +574,9 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                                 filled: true,
                                 fillColor: Colors.grey.shade50,
-                                contentPadding: const EdgeInsets.symmetric(
+                                contentPadding: EdgeInsets.symmetric(
                                   horizontal: 20,
-                                  vertical: 20,
+                                  vertical: compactHeight ? 12 : 20,
                                 ),
                               ),
                               validator: (value) {
@@ -532,7 +589,7 @@ class _LoginPageState extends State<LoginPage> {
                                 return null;
                               },
                             ),
-                            const SizedBox(height: 16),
+                            SizedBox(height: compactHeight ? 6 : 16),
 
                             // Forgot Password
                             Align(
@@ -551,22 +608,31 @@ class _LoginPageState extends State<LoginPage> {
                                   foregroundColor: _selectedRole == 'admin'
                                       ? Colors.orange.shade600
                                       : Colors.blue.shade600,
+                                  padding: compactHeight
+                                      ? EdgeInsets.zero
+                                      : null,
+                                  minimumSize: compactHeight
+                                      ? const Size(0, 24)
+                                      : null,
+                                  tapTargetSize: compactHeight
+                                      ? MaterialTapTargetSize.shrinkWrap
+                                      : MaterialTapTargetSize.padded,
                                 ),
-                                child: const Text(
+                                child: Text(
                                   'Forgot Password?',
                                   style: TextStyle(
-                                    fontSize: 15,
+                                    fontSize: compactHeight ? 13 : 15,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 24),
+                            SizedBox(height: compactHeight ? 6 : 24),
 
                             // Login Button
                             SizedBox(
                               width: double.infinity,
-                              height: 56,
+                              height: compactHeight ? 42 : 56,
                               child: ElevatedButton(
                                 onPressed: _isLoading ? null : _handleLogin,
                                 style: ElevatedButton.styleFrom(
@@ -649,7 +715,9 @@ class _LoginPageState extends State<LoginPage> {
 
                   // Sign Up Link
                   Container(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    padding: EdgeInsets.symmetric(
+                      vertical: compactHeight ? 6 : 16,
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -692,7 +760,7 @@ class _LoginPageState extends State<LoginPage> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 28),
+                  SizedBox(height: compactHeight ? 8 : 28),
                 ],
               ),
             ),
