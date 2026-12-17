@@ -73,6 +73,7 @@ class _AdminPageState extends State<AdminPage> {
       SnackBar(
         content: Text(text),
         backgroundColor: color,
+        width: 430,
         behavior: SnackBarBehavior.floating,
       ),
     );

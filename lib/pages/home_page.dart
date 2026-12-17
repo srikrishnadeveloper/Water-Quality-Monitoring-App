@@ -128,6 +128,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       SnackBar(
         content: Text(message),
         backgroundColor: color ?? Colors.black87,
+        width: 430,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
