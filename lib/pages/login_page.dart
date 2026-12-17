@@ -77,11 +77,15 @@ class _LoginPageState extends State<LoginPage> {
             SnackBar(
               content: Text(
                 '$roleText login successful! Welcome back, ${user['name']}',
+                style: const TextStyle(
+                  color: WaterColors.abyss,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               backgroundColor: _selectedRole == 'admin'
-                  ? Colors.orange
-                  : Colors.green,
-              duration: const Duration(seconds: 3),
+                  ? WaterColors.amber
+                  : WaterColors.green,
+              duration: const Duration(milliseconds: 1200),
             ),
           );
 
