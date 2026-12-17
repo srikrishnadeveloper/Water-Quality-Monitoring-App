@@ -10,12 +10,12 @@ void main() {
   ) async {
     await tester.pumpWidget(const MyApp());
 
-    expect(find.text('Welcome Back'), findsOneWidget);
-    expect(find.text('User'), findsOneWidget);
-    expect(find.text('Admin'), findsOneWidget);
-    expect(find.text('Email Address'), findsOneWidget);
+    expect(find.text('Field evidence before the network.'), findsOneWidget);
+    expect(find.text('Field reporter'), findsOneWidget);
+    expect(find.text('Health officer'), findsOneWidget);
+    expect(find.text('Email address'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
-    expect(find.text('Login as User'), findsOneWidget);
+    expect(find.text('Enter field reporting'), findsOneWidget);
   });
 
   test(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/user_storage_service.dart';
+import '../water_theme.dart';
 
 class AdminPage extends StatefulWidget {
   final Map<String, dynamic> admin;
@@ -57,7 +58,7 @@ class _AdminPageState extends State<AdminPage> {
       await _loadData();
       _showSnack(
         'Report marked ${_statusLabel(status).toLowerCase()}',
-        Colors.green.shade700,
+        WaterColors.green,
       );
     } else {
       _showSnack(
@@ -80,11 +81,11 @@ class _AdminPageState extends State<AdminPage> {
   Color _statusColor(String status) {
     switch (status) {
       case 'resolved':
-        return Colors.green.shade700;
+        return WaterColors.green;
       case 'investigating':
-        return Colors.orange.shade700;
+        return WaterColors.amber;
       default:
-        return Colors.blue.shade700;
+        return WaterColors.blue;
     }
   }
 
@@ -102,11 +103,11 @@ class _AdminPageState extends State<AdminPage> {
   Color _urgencyColor(String urgency) {
     switch (urgency) {
       case 'high':
-        return Colors.red.shade700;
+        return WaterColors.coral;
       case 'low':
-        return Colors.green.shade700;
+        return WaterColors.green;
       default:
-        return Colors.amber.shade800;
+        return WaterColors.amber;
     }
   }
 
@@ -159,7 +160,7 @@ class _AdminPageState extends State<AdminPage> {
                     Text(
                       label,
                       style: TextStyle(
-                        color: Colors.grey.shade700,
+                        color: WaterColors.muted,
                         fontSize: 12.5,
                       ),
                     ),
@@ -192,7 +193,7 @@ class _AdminPageState extends State<AdminPage> {
     final style = filled
         ? ElevatedButton.styleFrom(
             backgroundColor: color,
-            foregroundColor: Colors.white,
+            foregroundColor: WaterColors.abyss,
           )
         : OutlinedButton.styleFrom(
             foregroundColor: color,
@@ -246,7 +247,7 @@ class _AdminPageState extends State<AdminPage> {
                       Text(
                         '${message['fromName'] ?? 'Unknown reporter'} · ${message['fromEmail'] ?? 'no email'}',
                         style: TextStyle(
-                          color: Colors.grey.shade700,
+                          color: WaterColors.muted,
                           fontSize: 12.5,
                         ),
                       ),
@@ -271,16 +272,16 @@ class _AdminPageState extends State<AdminPage> {
                 _pill('Phone ${message['phone'] ?? '-'}', Colors.blueGrey),
                 _pill(
                   (message['location'] ?? 'no location').toString(),
-                  Colors.teal.shade700,
+                  WaterColors.aqua,
                 ),
                 _pill(
                   'filed ${_formatTime(message['createdAt']?.toString())}',
-                  Colors.grey.shade700,
+                  WaterColors.muted,
                 ),
                 if ((message['updatedAt'] ?? '').toString().isNotEmpty)
                   _pill(
                     'updated ${_formatTime(message['updatedAt']?.toString())}',
-                    Colors.grey.shade700,
+                    WaterColors.muted,
                   ),
               ],
             ),
@@ -300,7 +301,7 @@ class _AdminPageState extends State<AdminPage> {
                   _actionButton(
                     label: 'Start investigation',
                     icon: Icons.fact_check_outlined,
-                    color: Colors.orange.shade700,
+                    color: WaterColors.amber,
                     filled: true,
                     onPressed: updating
                         ? null
@@ -310,7 +311,7 @@ class _AdminPageState extends State<AdminPage> {
                   _actionButton(
                     label: 'Mark resolved',
                     icon: Icons.verified_outlined,
-                    color: Colors.green.shade700,
+                    color: WaterColors.green,
                     filled: true,
                     onPressed: updating
                         ? null
@@ -320,7 +321,7 @@ class _AdminPageState extends State<AdminPage> {
                   _actionButton(
                     label: 'Reopen',
                     icon: Icons.replay_outlined,
-                    color: Colors.blueGrey,
+                    color: WaterColors.muted,
                     onPressed: updating
                         ? null
                         : () => _setStatus(message, 'new'),
@@ -335,15 +336,32 @@ class _AdminPageState extends State<AdminPage> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Colors.orange.shade600;
+    final primary = WaterColors.amber;
     final visible = _visibleMessages;
 
     return Scaffold(
-      backgroundColor: Colors.orange.shade50,
+      backgroundColor: WaterColors.abyss,
       appBar: AppBar(
-        backgroundColor: primary,
+        backgroundColor: WaterColors.abyss,
         foregroundColor: Colors.white,
-        title: Text('Health officer — ${widget.admin['name']}'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'HEALTH OFFICER',
+              style: TextStyle(
+                fontSize: 11,
+                letterSpacing: 1.8,
+                fontWeight: FontWeight.w900,
+                color: WaterColors.amber,
+              ),
+            ),
+            Text(
+              (widget.admin['name'] ?? '').toString(),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             onPressed: _loadData,
@@ -380,40 +398,49 @@ class _AdminPageState extends State<AdminPage> {
                         children: [
                           Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.all(14),
-                            margin: const EdgeInsets.only(bottom: 14),
+                            margin: const EdgeInsets.only(bottom: 16),
+                            clipBehavior: Clip.antiAlias,
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: Colors.orange.shade100),
+                              borderRadius: BorderRadius.circular(26),
+                              border: Border.all(color: WaterColors.line.withOpacity(0.55)),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [Color(0xFF123B43), Color(0xFF071F29)],
+                              ),
                             ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            child: Stack(
                               children: [
-                                Icon(
-                                  Icons.inventory_2_outlined,
-                                  color: Colors.orange.shade800,
+                                const Positioned.fill(
+                                  child: WaterContours(
+                                    color: WaterColors.amber,
+                                    opacity: 0.14,
+                                  ),
                                 ),
-                                const SizedBox(width: 10),
-                                Expanded(
+                                Padding(
+                                  padding: const EdgeInsets.all(20),
                                   child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        'Shared offline review queue',
+                                      waterEyebrow('officer review desk', WaterColors.amber),
+                                      const SizedBox(height: 11),
+                                      const Text(
+                                        'Every field report becomes\nan actionable water-risk decision.',
                                         style: TextStyle(
-                                          color: Colors.orange.shade900,
+                                          color: WaterColors.ink,
+                                          fontSize: 29,
                                           fontWeight: FontWeight.w900,
-                                          fontSize: 16,
+                                          letterSpacing: -1.1,
+                                          height: 1.03,
                                         ),
                                       ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Reports are read from the same device-local store the reporter uses. Status updates write back immediately, so the reporter history reflects the health-officer workflow.',
+                                      const SizedBox(height: 10),
+                                      const Text(
+                                        'The officer reads the same offline device-local queue, filters by operational state and writes the review status back for the reporter.',
                                         style: TextStyle(
-                                          color: Colors.grey.shade700,
-                                          height: 1.35,
+                                          color: WaterColors.muted,
+                                          height: 1.4,
+                                          fontSize: 14.5,
                                         ),
                                       ),
                                     ],
@@ -427,14 +454,14 @@ class _AdminPageState extends State<AdminPage> {
                               _statCard(
                                 'Reporters',
                                 '$_usersCount',
-                                Colors.blue.shade700,
+                                WaterColors.blue,
                                 Icons.groups_outlined,
                               ),
                               const SizedBox(width: 10),
                               _statCard(
                                 'Reports',
                                 '${_messages.length}',
-                                Colors.teal.shade700,
+                                WaterColors.aqua,
                                 Icons.water_drop_outlined,
                               ),
                             ],
@@ -445,14 +472,14 @@ class _AdminPageState extends State<AdminPage> {
                               _statCard(
                                 'Needs action',
                                 '${_countStatus('new') + _countStatus('investigating')}',
-                                Colors.orange.shade800,
+                                WaterColors.amber,
                                 Icons.priority_high_outlined,
                               ),
                               const SizedBox(width: 10),
                               _statCard(
                                 'Resolved',
                                 '${_countStatus('resolved')}',
-                                Colors.green.shade700,
+                                WaterColors.green,
                                 Icons.verified_outlined,
                               ),
                             ],
@@ -479,19 +506,19 @@ class _AdminPageState extends State<AdminPage> {
                                 selected: active,
                                 onSelected: (_) =>
                                     setState(() => _filter = filter),
-                                selectedColor: Colors.orange.shade100,
+                                selectedColor: WaterColors.amber,
                                 labelStyle: TextStyle(
                                   color: active
-                                      ? Colors.orange.shade900
-                                      : Colors.black87,
+                                      ? WaterColors.abyss
+                                      : WaterColors.ink,
                                   fontWeight: active
                                       ? FontWeight.w800
                                       : FontWeight.w500,
                                 ),
                                 side: BorderSide(
                                   color: active
-                                      ? Colors.orange.shade500
-                                      : Colors.grey.shade300,
+                                      ? WaterColors.amber
+                                      : WaterColors.line.withOpacity(0.7),
                                 ),
                               );
                             }).toList(),

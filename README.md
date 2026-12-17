@@ -16,6 +16,10 @@ flutter build web --dart-define=WATER_DEMO=true
 
 The demo build seeds two local accounts — `demo@water.local` for the reporter role and `admin@water.local` for the healthcare-worker role. Both use the password `demo123`. Demo data remains local to the browser/device; leave `WATER_DEMO` unset for normal registration and authentication.
 
+## Field-evidence interface
+
+The current interface uses a water-specific field-evidence design system instead of the default Flutter blue/orange scaffold: deep hydrology-panel surfaces, aqua reporter actions, amber officer-review actions, contour-map artwork, operational proof chips and high-contrast dark form controls. The reporter and health-officer workspaces share the same visual language while keeping their roles visually distinct. Compact mobile and landscape layouts keep the workflow scrollable without horizontal overflow.
+
 ## ✨ Features
 
 ### 🔐 Authentication & User Management
@@ -37,7 +41,7 @@ The demo build seeds two local accounts — `demo@water.local` for the reporter 
   - Multi-line observations with **Speech-to-Text** 🎤
 - ✅ **Local report history**: reporters can see every offline submission and its review status
 - ✅ **Demo review helpers**: explicit `WATER_DEMO` builds fill a deterministic GPS fix and demo voice transcript without changing normal production behavior
-- ✅ Role-based theming (Blue color scheme)
+- ✅ Hydrology-inspired field-evidence theming with aqua reporter actions
 
 ### 👨‍⚕️ Admin/Healthcare Worker Features
 - ✅ **Operational dashboard** with reporter, report, needs-action and resolved counts
@@ -45,7 +49,7 @@ The demo build seeds two local accounts — `demo@water.local` for the reporter 
 - ✅ **Workflow filters** for all, new, investigating and resolved reports
 - ✅ **Status actions**: start investigation, mark resolved, or reopen a report
 - ✅ **Evidence-rich report cards** with source type, urgency, reporter contact, location, timestamps and observations
-- ✅ Role-based theming (Orange color scheme)
+- ✅ Amber officer-review accents inside the same hydrology design system
 
 ### 🎤 Speech & Location Features
 - ✅ **Speech-to-Text Integration**:

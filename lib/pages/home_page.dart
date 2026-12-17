@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import '../services/user_storage_service.dart';
+import '../water_theme.dart';
 
 class HomePage extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -30,7 +31,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   bool _speechListening = false;
 
   String _sourceType = 'Community tap';
-  String _urgency = 'medium';
+  String _urgency = _demoMode ? 'high' : 'medium';
   List<Map<String, dynamic>> _myReports = [];
   bool _historyLoading = true;
 
@@ -263,11 +264,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   Color _statusColor(String status) {
     switch (status) {
       case 'resolved':
-        return Colors.green.shade700;
+        return WaterColors.green;
       case 'investigating':
-        return Colors.orange.shade700;
+        return WaterColors.amber;
       default:
-        return Colors.blue.shade700;
+        return WaterColors.blue;
     }
   }
 
@@ -285,11 +286,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   Color _urgencyColor(String urgency) {
     switch (urgency) {
       case 'high':
-        return Colors.red.shade700;
+        return WaterColors.coral;
       case 'low':
-        return Colors.green.shade700;
+        return WaterColors.green;
       default:
-        return Colors.amber.shade800;
+        return WaterColors.amber;
     }
   }
 
@@ -314,7 +315,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           const SizedBox(height: 3),
           Text(
             subtitle,
-            style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+            style: const TextStyle(fontSize: 12.5, color: WaterColors.muted),
           ),
         ],
       ),
@@ -344,13 +345,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               label: Text(value),
               selected: active,
               onSelected: (_) => onSelected(value),
-              selectedColor: Colors.blue.shade100,
+              selectedColor: WaterColors.aqua,
               labelStyle: TextStyle(
-                color: active ? Colors.blue.shade900 : Colors.black87,
+                color: active ? WaterColors.abyss : WaterColors.ink,
                 fontWeight: active ? FontWeight.w800 : FontWeight.w500,
               ),
               side: BorderSide(
-                color: active ? Colors.blue.shade500 : Colors.grey.shade300,
+                color: active ? WaterColors.aqua : WaterColors.line.withOpacity(0.7),
               ),
             );
           }).toList(),
@@ -360,11 +361,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   Widget _inputCard({required Widget child}) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: Padding(padding: const EdgeInsets.all(16), child: child),
-    );
+    return waterPanel(padding: const EdgeInsets.all(16), child: child);
   }
 
   InputDecoration _inputDecoration(String label, String hint) {
@@ -372,11 +369,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       labelText: label,
       hintText: hint,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: const Color(0xFF082832),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+        borderSide: BorderSide(color: WaterColors.line.withOpacity(0.7)),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
     );
@@ -439,11 +436,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 _statusPill('$urgency urgency', _urgencyColor(urgency)),
                 _statusPill(
                   (report['location'] ?? 'no location').toString(),
-                  Colors.blueGrey,
+                  WaterColors.blue,
                 ),
                 _statusPill(
                   _formatTime(report['createdAt']?.toString()),
-                  Colors.grey.shade700,
+                  WaterColors.muted,
                 ),
               ],
             ),
@@ -455,16 +452,33 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = Colors.blue.shade600;
+    final primaryColor = WaterColors.aqua;
     final speechAvailable = _speechEnabled || _demoMode;
 
     return Scaffold(
-      backgroundColor: Colors.blue.shade50,
+      backgroundColor: WaterColors.abyss,
       appBar: AppBar(
-        backgroundColor: primaryColor,
+        backgroundColor: WaterColors.abyss,
         foregroundColor: Colors.white,
         elevation: 0,
-        title: Text('Reporter — ${widget.user['name']}'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'FIELD REPORTER',
+              style: TextStyle(
+                fontSize: 11,
+                letterSpacing: 1.8,
+                fontWeight: FontWeight.w900,
+                color: WaterColors.aqua,
+              ),
+            ),
+            Text(
+              (widget.user['name'] ?? '').toString(),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             onPressed: () {
@@ -486,46 +500,63 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             children: [
               Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 880),
+                  constraints: const BoxConstraints(maxWidth: 1040),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        margin: const EdgeInsets.only(bottom: 14),
+                        margin: const EdgeInsets.only(bottom: 16),
+                        clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: Colors.blue.shade100),
+                          borderRadius: BorderRadius.circular(26),
+                          border: Border.all(color: WaterColors.line.withOpacity(0.55)),
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF0C3945), Color(0xFF071F29)],
+                          ),
                         ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Stack(
                           children: [
-                            Icon(
-                              Icons.cloud_off_outlined,
-                              color: Colors.blue.shade700,
+                            const Positioned.fill(
+                              child: WaterContours(color: WaterColors.aqua, opacity: 0.16),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
+                            Padding(
+                              padding: const EdgeInsets.all(20),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    'Offline-first field reporting',
+                                  waterEyebrow('offline field desk'),
+                                  const SizedBox(height: 11),
+                                  const Text(
+                                    'Evidence stays usable\nwhen the network does not.',
                                     style: TextStyle(
-                                      color: Colors.blue.shade900,
+                                      color: WaterColors.ink,
+                                      fontSize: 31,
                                       fontWeight: FontWeight.w900,
-                                      fontSize: 16,
+                                      letterSpacing: -1.2,
+                                      height: 1.02,
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Reports are stored on this device immediately, remain available without a network, and carry a review status shared with the health officer dashboard.',
+                                  const SizedBox(height: 10),
+                                  const Text(
+                                    'Voice notes, GPS fixes, source context and urgency are written to the device first, then reviewed through the shared local health-officer queue.',
                                     style: TextStyle(
-                                      color: Colors.grey.shade700,
-                                      height: 1.35,
+                                      color: WaterColors.muted,
+                                      height: 1.4,
+                                      fontSize: 14.5,
                                     ),
+                                  ),
+                                  const SizedBox(height: 15),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: [
+                                      _statusPill('${_myReports.length} local reports', WaterColors.aqua),
+                                      _statusPill('offline-first storage', WaterColors.green),
+                                      _statusPill('officer-visible status', WaterColors.amber),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -569,6 +600,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                           ? _animation.value
                                           : 1.0,
                                       child: OutlinedButton.icon(
+                                        style: OutlinedButton.styleFrom(
+                                          minimumSize: const Size(0, 44),
+                                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                                        ),
                                         onPressed: _locLoading
                                             ? null
                                             : _autoFetchLocation,
@@ -634,6 +669,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                 ),
                                 const SizedBox(width: 8),
                                 OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(0, 44),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                                  ),
                                   onPressed: (speechAvailable || _demoMode)
                                       ? _handleSpeechPressed
                                       : null,
@@ -665,11 +704,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             const SizedBox(height: 14),
                             SizedBox(
                               width: double.infinity,
+                              height: 48,
                               child: ElevatedButton.icon(
                                 onPressed: _submitting ? null : _submit,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.green.shade600,
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: WaterColors.green,
+                                  foregroundColor: WaterColors.abyss,
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 13,
                                   ),

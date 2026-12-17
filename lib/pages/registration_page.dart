@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/user_storage_service.dart';
+import '../water_theme.dart';
 
 class RegistrationPage extends StatefulWidget {
   final String selectedRole;
@@ -139,11 +140,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
   @override
   Widget build(BuildContext context) {
     Color primaryColor = _selectedRole == 'admin'
-        ? Colors.orange.shade600
-        : Colors.green.shade600;
-    Color backgroundColor = _selectedRole == 'admin'
-        ? Colors.orange.shade50
-        : Colors.green.shade50;
+        ? WaterColors.amber
+        : WaterColors.aqua;
+    const backgroundColor = WaterColors.abyss;
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -162,7 +161,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                   alignment: Alignment.topLeft,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: WaterColors.panel,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
@@ -201,7 +200,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                         ? Icons.admin_panel_settings
                         : Icons.person_add,
                     size: 80,
-                    color: Colors.white,
+                    color: WaterColors.abyss,
                   ),
                 ),
                 const SizedBox(height: 50),
@@ -211,7 +210,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                   style: const TextStyle(
                     fontSize: 36,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    color: WaterColors.ink,
                     letterSpacing: -0.5,
                   ),
                 ),
@@ -220,7 +219,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                   'Sign up to get started',
                   style: TextStyle(
                     fontSize: 18,
-                    color: Colors.grey,
+                    color: WaterColors.muted,
                     fontWeight: FontWeight.w400,
                   ),
                 ),
@@ -256,7 +255,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: BorderSide(
-                                  color: Colors.grey.shade300,
+                                  color: WaterColors.line.withOpacity(0.7),
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
@@ -267,7 +266,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                                 ),
                               ),
                               filled: true,
-                              fillColor: Colors.grey.shade50,
+                              fillColor: const Color(0xFF082832),
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 20,
                                 vertical: 20,
@@ -303,7 +302,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: BorderSide(
-                                  color: Colors.grey.shade300,
+                                  color: WaterColors.line.withOpacity(0.7),
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
@@ -314,7 +313,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                                 ),
                               ),
                               filled: true,
-                              fillColor: Colors.grey.shade50,
+                              fillColor: const Color(0xFF082832),
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 20,
                                 vertical: 20,
@@ -364,7 +363,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: BorderSide(
-                                  color: Colors.grey.shade300,
+                                  color: WaterColors.line.withOpacity(0.7),
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
@@ -375,7 +374,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                                 ),
                               ),
                               filled: true,
-                              fillColor: Colors.grey.shade50,
+                              fillColor: const Color(0xFF082832),
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 20,
                                 vertical: 20,
@@ -431,7 +430,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: BorderSide(
-                                  color: Colors.grey.shade300,
+                                  color: WaterColors.line.withOpacity(0.7),
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
@@ -442,7 +441,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                                 ),
                               ),
                               filled: true,
-                              fillColor: Colors.grey.shade50,
+                              fillColor: const Color(0xFF082832),
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 20,
                                 vertical: 20,
@@ -487,7 +486,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                                     child: RichText(
                                       text: TextSpan(
                                         style: const TextStyle(
-                                          color: Colors.black87,
+                                          color: WaterColors.ink,
                                           fontSize: 15,
                                         ),
                                         children: [
@@ -523,7 +522,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                                   : _handleRegistration,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: primaryColor,
-                                foregroundColor: Colors.white,
+                                foregroundColor: WaterColors.abyss,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16),
                                 ),
@@ -535,7 +534,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                                       width: 24,
                                       height: 24,
                                       child: CircularProgressIndicator(
-                                        color: Colors.white,
+                                        color: WaterColors.abyss,
                                         strokeWidth: 2,
                                       ),
                                     )
@@ -565,7 +564,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       const Text(
                         "Already have an account? ",
                         style: TextStyle(
-                          color: Colors.grey,
+                          color: WaterColors.muted,
                           fontSize: 16,
                           fontWeight: FontWeight.w400,
                         ),

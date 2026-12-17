@@ -4,6 +4,7 @@ import 'registration_page.dart';
 import 'home_page.dart';
 import 'admin_page.dart';
 import '../services/user_storage_service.dart';
+import '../water_theme.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -232,540 +233,364 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final compactHeight = MediaQuery.sizeOf(context).height < 520;
+    final wide = MediaQuery.sizeOf(context).width >= 820;
+    final activeColor = _selectedRole == 'admin'
+        ? WaterColors.amber
+        : WaterColors.aqua;
 
-    return Scaffold(
-      backgroundColor: Colors.blue.shade50,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: compactHeight ? 20.0 : 32.0,
-              vertical: compactHeight ? 8.0 : 24.0,
+    Widget roleLane({
+      required String role,
+      required String title,
+      required String subtitle,
+      required IconData icon,
+      required Color color,
+    }) {
+      final active = _selectedRole == role;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => _selectRole(role),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: EdgeInsets.all(compactHeight ? 10 : 15),
+            decoration: BoxDecoration(
+              color: active ? color.withOpacity(0.16) : const Color(0xFF082832),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: active ? color : WaterColors.line.withOpacity(0.72),
+                width: active ? 1.8 : 1,
+              ),
             ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (!compactHeight) ...[
-                    const SizedBox(height: 24),
-
-                    // App Logo/Title
-                    Container(
-                      padding: const EdgeInsets.all(30),
-                      decoration: BoxDecoration(
-                        color: Colors.blue.shade600,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.blue.withOpacity(0.3),
-                            blurRadius: 20,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.water_drop,
-                        size: 80,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 50),
-
-                    const Text(
-                      'Welcome Back',
-                      style: TextStyle(
-                        fontSize: 36,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Sign in to your account',
-                      style: TextStyle(
-                        fontSize: 18,
-                        color: Colors.grey,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                    if (_demoMode)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 36),
-                        child: Text(
-                          'Demo build · password demo123',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.black54,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      )
-                    else
-                      const SizedBox(height: 28),
-                  ] else ...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.blue.shade600,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.blue.withOpacity(0.24),
-                                blurRadius: 12,
-                                offset: const Offset(0, 5),
-                              ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.water_drop,
-                            size: 36,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(width: 13),
-                        Flexible(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Text(
-                                'Welcome Back',
-                                style: TextStyle(
-                                  fontSize: 25,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black87,
-                                  letterSpacing: -0.4,
-                                ),
-                              ),
-                              Text(
-                                _demoMode
-                                    ? 'Sign in · demo password demo123'
-                                    : 'Sign in to your account',
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  color: Colors.grey,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-
-                  // Role Selection Cards
-                  Row(
+            child: Row(
+              children: [
+                Container(
+                  width: compactHeight ? 34 : 43,
+                  height: compactHeight ? 34 : 43,
+                  decoration: BoxDecoration(
+                    color: active ? color : WaterColors.panelSoft,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: active ? WaterColors.abyss : color,
+                    size: compactHeight ? 20 : 25,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => _selectRole('user'),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            padding: EdgeInsets.all(compactHeight ? 8 : 20),
-                            decoration: BoxDecoration(
-                              color: _selectedRole == 'user'
-                                  ? Colors.blue.shade600
-                                  : Colors.white,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: _selectedRole == 'user'
-                                    ? Colors.blue.shade600
-                                    : Colors.grey.shade300,
-                                width: 2,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.1),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  Icons.person,
-                                  size: compactHeight ? 24 : 40,
-                                  color: _selectedRole == 'user'
-                                      ? Colors.white
-                                      : Colors.blue.shade600,
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'User',
-                                  style: TextStyle(
-                                    fontSize: compactHeight ? 14 : 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: _selectedRole == 'user'
-                                        ? Colors.white
-                                        : Colors.blue.shade600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                      Text(
+                        title,
+                        style: TextStyle(
+                          color: active ? color : WaterColors.ink,
+                          fontWeight: FontWeight.w900,
+                          fontSize: compactHeight ? 13.5 : 15,
                         ),
                       ),
-                      const SizedBox(width: 20),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => _selectRole('admin'),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            padding: EdgeInsets.all(compactHeight ? 8 : 20),
-                            decoration: BoxDecoration(
-                              color: _selectedRole == 'admin'
-                                  ? Colors.orange.shade600
-                                  : Colors.white,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: _selectedRole == 'admin'
-                                    ? Colors.orange.shade600
-                                    : Colors.grey.shade300,
-                                width: 2,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.1),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  Icons.admin_panel_settings,
-                                  size: compactHeight ? 24 : 40,
-                                  color: _selectedRole == 'admin'
-                                      ? Colors.white
-                                      : Colors.orange.shade600,
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Admin',
-                                  style: TextStyle(
-                                    fontSize: compactHeight ? 14 : 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: _selectedRole == 'admin'
-                                        ? Colors.white
-                                        : Colors.orange.shade600,
-                                  ),
-                                ),
-                              ],
-                            ),
+                      if (!compactHeight)
+                        Text(
+                          subtitle,
+                          style: const TextStyle(
+                            color: WaterColors.muted,
+                            fontSize: 11.5,
+                            height: 1.25,
                           ),
                         ),
-                      ),
                     ],
                   ),
-                  SizedBox(height: compactHeight ? 14 : 28),
-
-                  // Login Form
-                  Card(
-                    elevation: 12,
-                    shadowColor: Colors.black.withOpacity(0.1),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.all(compactHeight ? 18.0 : 32.0),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          children: [
-                            // Email Field
-                            TextFormField(
-                              controller: _emailController,
-                              keyboardType: TextInputType.emailAddress,
-                              style: const TextStyle(fontSize: 16),
-                              decoration: InputDecoration(
-                                labelText: 'Email Address',
-                                labelStyle: const TextStyle(fontSize: 16),
-                                prefixIcon: const Icon(
-                                  Icons.email_outlined,
-                                  size: 24,
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                    color: Colors.grey.shade300,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                    color: _selectedRole == 'admin'
-                                        ? Colors.orange.shade600
-                                        : Colors.blue.shade600,
-                                    width: 2,
-                                  ),
-                                ),
-                                filled: true,
-                                fillColor: Colors.grey.shade50,
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: compactHeight ? 12 : 20,
-                                ),
-                              ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter your email';
-                                }
-                                if (!value.contains('@')) {
-                                  return 'Please enter a valid email';
-                                }
-                                return null;
-                              },
-                            ),
-                            SizedBox(height: compactHeight ? 12 : 24),
-
-                            // Password Field
-                            TextFormField(
-                              controller: _passwordController,
-                              obscureText: _obscurePassword,
-                              style: const TextStyle(fontSize: 16),
-                              decoration: InputDecoration(
-                                labelText: 'Password',
-                                labelStyle: const TextStyle(fontSize: 16),
-                                prefixIcon: const Icon(
-                                  Icons.lock_outline,
-                                  size: 24,
-                                ),
-                                suffixIcon: IconButton(
-                                  icon: Icon(
-                                    _obscurePassword
-                                        ? Icons.visibility_outlined
-                                        : Icons.visibility_off_outlined,
-                                    size: 24,
-                                  ),
-                                  onPressed: () {
-                                    setState(() {
-                                      _obscurePassword = !_obscurePassword;
-                                    });
-                                  },
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                    color: Colors.grey.shade300,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                    color: _selectedRole == 'admin'
-                                        ? Colors.orange.shade600
-                                        : Colors.blue.shade600,
-                                    width: 2,
-                                  ),
-                                ),
-                                filled: true,
-                                fillColor: Colors.grey.shade50,
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: compactHeight ? 12 : 20,
-                                ),
-                              ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter your password';
-                                }
-                                if (value.length < 6) {
-                                  return 'Password must be at least 6 characters';
-                                }
-                                return null;
-                              },
-                            ),
-                            SizedBox(height: compactHeight ? 6 : 16),
-
-                            // Forgot Password
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Forgot password feature coming soon!',
-                                      ),
-                                    ),
-                                  );
-                                },
-                                style: TextButton.styleFrom(
-                                  foregroundColor: _selectedRole == 'admin'
-                                      ? Colors.orange.shade600
-                                      : Colors.blue.shade600,
-                                  padding: compactHeight
-                                      ? EdgeInsets.zero
-                                      : null,
-                                  minimumSize: compactHeight
-                                      ? const Size(0, 24)
-                                      : null,
-                                  tapTargetSize: compactHeight
-                                      ? MaterialTapTargetSize.shrinkWrap
-                                      : MaterialTapTargetSize.padded,
-                                ),
-                                child: Text(
-                                  'Forgot Password?',
-                                  style: TextStyle(
-                                    fontSize: compactHeight ? 13 : 15,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(height: compactHeight ? 6 : 24),
-
-                            // Login Button
-                            SizedBox(
-                              width: double.infinity,
-                              height: compactHeight ? 42 : 56,
-                              child: ElevatedButton(
-                                onPressed: _isLoading ? null : _handleLogin,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: _selectedRole == 'admin'
-                                      ? Colors.orange.shade600
-                                      : Colors.blue.shade600,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  elevation: 4,
-                                  shadowColor:
-                                      (_selectedRole == 'admin'
-                                              ? Colors.orange
-                                              : Colors.blue)
-                                          .withOpacity(0.3),
-                                ),
-                                child: _isLoading
-                                    ? const SizedBox(
-                                        width: 24,
-                                        height: 24,
-                                        child: CircularProgressIndicator(
-                                          color: Colors.white,
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : Text(
-                                        'Login as ${_selectedRole == 'admin' ? 'Admin' : 'User'}',
-                                        style: const TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
-                                          letterSpacing: 0.5,
-                                        ),
-                                      ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Debug: Show stored users (remove in production)
-                  if (kDebugMode)
-                    Container(
-                      margin: const EdgeInsets.symmetric(vertical: 16),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          ElevatedButton.icon(
-                            onPressed: _showStoredUsers,
-                            icon: const Icon(Icons.storage, size: 16),
-                            label: const Text('View Users'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.grey.shade600,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 8,
-                              ),
-                            ),
-                          ),
-                          ElevatedButton.icon(
-                            onPressed: _clearAllUsers,
-                            icon: const Icon(Icons.clear_all, size: 16),
-                            label: const Text('Clear All'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.red.shade600,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 8,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                  // Sign Up Link
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      vertical: compactHeight ? 6 : 16,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text(
-                          "Don't have an account? ",
-                          style: TextStyle(
-                            color: Colors.grey,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => RegistrationPage(
-                                  selectedRole: _selectedRole,
-                                ),
-                              ),
-                            );
-                          },
-                          style: TextButton.styleFrom(
-                            foregroundColor: _selectedRole == 'admin'
-                                ? Colors.orange.shade600
-                                : Colors.blue.shade600,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                          ),
-                          child: const Text(
-                            'Sign Up',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: compactHeight ? 8 : 28),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
+      );
+    }
+
+    final formCard = waterPanel(
+      padding: EdgeInsets.all(compactHeight ? 16 : 25),
+      borderColor: activeColor.withOpacity(0.48),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            waterEyebrow('credential lane', activeColor),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                roleLane(
+                  role: 'user',
+                  title: 'Field reporter',
+                  subtitle: 'capture local evidence',
+                  icon: Icons.person_pin_circle_outlined,
+                  color: WaterColors.aqua,
+                ),
+                const SizedBox(width: 10),
+                roleLane(
+                  role: 'admin',
+                  title: 'Health officer',
+                  subtitle: 'review the shared queue',
+                  icon: Icons.health_and_safety_outlined,
+                  color: WaterColors.amber,
+                ),
+              ],
+            ),
+            SizedBox(height: compactHeight ? 12 : 18),
+            TextFormField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                labelText: 'Email address',
+                prefixIcon: Icon(Icons.alternate_email),
+              ),
+              validator: (value) {
+                if (value == null || value.isEmpty) return 'Please enter your email';
+                if (!value.contains('@')) return 'Please enter a valid email';
+                return null;
+              },
+            ),
+            const SizedBox(height: 13),
+            TextFormField(
+              controller: _passwordController,
+              obscureText: _obscurePassword,
+              decoration: InputDecoration(
+                labelText: 'Password',
+                prefixIcon: const Icon(Icons.lock_outline),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                ),
+              ),
+              validator: (value) {
+                if (value == null || value.isEmpty) return 'Please enter your password';
+                if (value.length < 6) return 'Password must be at least 6 characters';
+                return null;
+              },
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Forgot password feature coming soon!')),
+                  );
+                },
+                child: const Text('Forgot password?'),
+              ),
+            ),
+            SizedBox(
+              width: double.infinity,
+              height: compactHeight ? 45 : 52,
+              child: ElevatedButton.icon(
+                onPressed: _isLoading ? null : _handleLogin,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: activeColor,
+                  foregroundColor: WaterColors.abyss,
+                ),
+                icon: _isLoading
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(
+                        _selectedRole == 'admin'
+                            ? Icons.health_and_safety_outlined
+                            : Icons.water_drop_outlined,
+                      ),
+                label: Text(
+                  _isLoading
+                      ? 'Checking credentials…'
+                      : 'Enter ${_selectedRole == 'admin' ? 'officer review' : 'field reporting'}',
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text(
+                  "Don't have an account?",
+                  style: TextStyle(color: WaterColors.muted),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => RegistrationPage(selectedRole: _selectedRole),
+                      ),
+                    );
+                  },
+                  child: const Text('Sign up'),
+                ),
+              ],
+            ),
+            if (kDebugMode)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextButton.icon(
+                    onPressed: _showStoredUsers,
+                    icon: const Icon(Icons.storage, size: 16),
+                    label: const Text('Users'),
+                  ),
+                  TextButton.icon(
+                    onPressed: _clearAllUsers,
+                    icon: const Icon(Icons.clear_all, size: 16),
+                    label: const Text('Clear'),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+
+    final hero = Container(
+      padding: EdgeInsets.all(wide ? 28 : 18),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: WaterColors.line.withOpacity(0.45)),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0B3541), Color(0xFF071F29)],
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: WaterContours(color: WaterColors.aqua, opacity: wide ? 0.3 : 0.18),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              waterEyebrow('water field evidence'),
+              SizedBox(height: compactHeight ? 8 : 18),
+              Text(
+                wide ? 'Field evidence\nbefore the network.' : 'Field evidence before the network.',
+                style: TextStyle(
+                  color: WaterColors.ink,
+                  fontSize: compactHeight ? 25 : (wide ? 48 : 34),
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: wide ? -2.2 : -1.1,
+                  height: 0.98,
+                ),
+              ),
+              if (!compactHeight) ...[
+                const SizedBox(height: 15),
+                const Text(
+                  'Voice notes, GPS fixes, source context and officer review stay in one offline-first water-quality ledger.',
+                  style: TextStyle(color: WaterColors.muted, fontSize: 15.5, height: 1.45),
+                ),
+                const SizedBox(height: 22),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: const [
+                    _HeroProof(icon: Icons.mic_none, label: 'voice transcript'),
+                    _HeroProof(icon: Icons.my_location, label: 'GPS fix'),
+                    _HeroProof(icon: Icons.cloud_off_outlined, label: 'offline queue'),
+                    _HeroProof(icon: Icons.fact_check_outlined, label: 'officer status'),
+                  ],
+                ),
+              ],
+              if (_demoMode) ...[
+                const SizedBox(height: 12),
+                const Text(
+                  'Demo build · password demo123',
+                  style: TextStyle(color: WaterColors.amber, fontWeight: FontWeight.w800),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+
+    return Scaffold(
+      backgroundColor: WaterColors.abyss,
+      body: Stack(
+        children: [
+          const Positioned.fill(
+            child: WaterContours(color: WaterColors.blue, opacity: 0.08),
+          ),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: wide ? 28 : 16,
+                  vertical: compactHeight ? 8 : 20,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1080),
+                  child: wide
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(flex: 11, child: hero),
+                            const SizedBox(width: 24),
+                            Expanded(flex: 9, child: formCard),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            hero,
+                            const SizedBox(height: 14),
+                            formCard,
+                          ],
+                        ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+}
+
+
+class _HeroProof extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _HeroProof({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF082832),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: WaterColors.line.withOpacity(0.65)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: WaterColors.aqua),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              color: WaterColors.ink,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
       ),
     );
   }
