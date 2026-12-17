@@ -71,32 +71,11 @@ class _LoginPageState extends State<LoginPage> {
           // Set current user
           await UserStorageService.setCurrentUser(user);
 
-          // Login successful
-          String roleText = _selectedRole == 'admin' ? 'Admin' : 'User';
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                '$roleText login successful! Welcome back, ${user['name']}',
-                style: const TextStyle(
-                  color: WaterColors.onAccent,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              backgroundColor: _selectedRole == 'admin'
-                  ? WaterColors.amber
-                  : WaterColors.green,
-              duration: const Duration(milliseconds: 1200),
-            ),
-          );
-
-          // Clear form
+          // Clear form and continue directly; successful navigation is the feedback.
           _emailController.clear();
           _passwordController.clear();
 
-          // Navigate based on role
-          await Future.delayed(const Duration(seconds: 1));
           if (mounted) {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
             if ((_selectedRole) == 'admin') {
               // Admin goes to admin dashboard
               Navigator.pushReplacement(
