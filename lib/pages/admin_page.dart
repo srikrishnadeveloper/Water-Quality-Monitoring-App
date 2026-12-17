@@ -231,14 +231,22 @@ class _AdminPageState extends State<AdminPage> {
     required Color color,
     bool filled = false,
   }) {
+    const actionPadding = EdgeInsets.symmetric(
+      horizontal: 15,
+      vertical: 9,
+    );
     final style = filled
         ? ElevatedButton.styleFrom(
             backgroundColor: color,
             foregroundColor: WaterColors.onAccent,
+            padding: actionPadding,
+            minimumSize: const Size(0, 38),
           )
         : OutlinedButton.styleFrom(
             foregroundColor: color,
             side: BorderSide(color: color.withOpacity(0.55)),
+            padding: actionPadding,
+            minimumSize: const Size(0, 38),
           );
     final child = filled
         ? ElevatedButton.icon(
@@ -337,7 +345,7 @@ class _AdminPageState extends State<AdminPage> {
                   ),
                 if (status == 'new')
                   _actionButton(
-                    label: 'Start investigation',
+                    label: 'Investigate',
                     icon: Icons.fact_check_outlined,
                     color: WaterColors.amber,
                     filled: true,
@@ -347,7 +355,7 @@ class _AdminPageState extends State<AdminPage> {
                   ),
                 if (status == 'investigating')
                   _actionButton(
-                    label: 'Mark resolved',
+                    label: 'Resolve',
                     icon: Icons.verified_outlined,
                     color: WaterColors.green,
                     filled: true,
