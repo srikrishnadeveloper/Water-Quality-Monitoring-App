@@ -96,6 +96,7 @@ class _LoginPageState extends State<LoginPage> {
           // Navigate based on role
           await Future.delayed(const Duration(seconds: 1));
           if (mounted) {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
             if ((_selectedRole) == 'admin') {
               // Admin goes to admin dashboard
               Navigator.pushReplacement(
