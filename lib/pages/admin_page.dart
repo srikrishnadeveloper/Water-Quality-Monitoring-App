@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../services/user_storage_service.dart';
 import '../water_theme.dart';
@@ -16,6 +18,9 @@ class _AdminPageState extends State<AdminPage> {
   bool _loading = true;
   String _filter = 'all';
   String? _updatingId;
+  String? _feedbackMessage;
+  Color? _feedbackColor;
+  int _feedbackSerial = 0;
 
   static const _filters = ['all', 'new', 'investigating', 'resolved'];
 
@@ -98,14 +103,20 @@ class _AdminPageState extends State<AdminPage> {
   }
 
   void _showSnack(String text, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(text),
-        backgroundColor: color,
-        width: 430,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (!mounted) return;
+    final serial = ++_feedbackSerial;
+    setState(() {
+      _feedbackMessage = text;
+      _feedbackColor = color;
+    });
+    Timer(const Duration(milliseconds: 2600), () {
+      if (mounted && serial == _feedbackSerial) {
+        setState(() {
+          _feedbackMessage = null;
+          _feedbackColor = null;
+        });
+      }
+    });
   }
 
   Color _statusColor(String status) {
@@ -397,7 +408,6 @@ class _AdminPageState extends State<AdminPage> {
           ),
           IconButton(
             onPressed: () {
-              ScaffoldMessenger.of(context).clearSnackBars();
               Navigator.of(
                 context,
               ).pushNamedAndRemoveUntil('/', (route) => false);
@@ -479,6 +489,45 @@ class _AdminPageState extends State<AdminPage> {
                               ],
                             ),
                           ),
+                          if (_feedbackMessage != null) ...[
+                            Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(bottom: 12),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: (_feedbackColor ?? WaterColors.ink)
+                                    .withOpacity(0.10),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: (_feedbackColor ?? WaterColors.ink)
+                                      .withOpacity(0.28),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.info_outline,
+                                    size: 18,
+                                    color: _feedbackColor ?? WaterColors.ink,
+                                  ),
+                                  const SizedBox(width: 9),
+                                  Expanded(
+                                    child: Text(
+                                      _feedbackMessage!,
+                                      style: const TextStyle(
+                                        color: WaterColors.ink,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           Row(
                             children: [
                               _statCard(
