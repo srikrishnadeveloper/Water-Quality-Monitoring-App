@@ -2,19 +2,21 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 class WaterColors {
-  static const abyss = Color(0xFF061F28);
-  static const deep = Color(0xFF0A303B);
-  static const panel = Color(0xFF0D3A45);
-  static const panelSoft = Color(0xFF124550);
-  static const line = Color(0xFF2A6873);
-  static const aqua = Color(0xFF4BDACE);
-  static const blue = Color(0xFF55A9E8);
-  static const amber = Color(0xFFF0B95B);
-  static const coral = Color(0xFFF06B64);
-  static const green = Color(0xFF62D39A);
-  static const ink = Color(0xFFEAF8F7);
-  static const muted = Color(0xFF9DBEC2);
-  static const dim = Color(0xFF6F969D);
+  static const abyss = Color(0xFFF3F8F9);
+  static const deep = Color(0xFFDCEFF2);
+  static const panel = Color(0xFFFFFFFF);
+  static const panelSoft = Color(0xFFEDF7F8);
+  static const inputFill = Color(0xFFF8FCFC);
+  static const line = Color(0xFFB9D6DC);
+  static const aqua = Color(0xFF087987);
+  static const blue = Color(0xFF2F6F9F);
+  static const amber = Color(0xFFA76412);
+  static const coral = Color(0xFFB83A32);
+  static const green = Color(0xFF237655);
+  static const ink = Color(0xFF12313A);
+  static const muted = Color(0xFF55737C);
+  static const dim = Color(0xFF78909A);
+  static const onAccent = Color(0xFFFFFFFF);
 }
 
 class WaterContours extends StatelessWidget {
@@ -92,14 +94,14 @@ Widget waterPanel({
   return Container(
     padding: padding,
     decoration: BoxDecoration(
-      color: WaterColors.panel.withOpacity(0.88),
+      color: WaterColors.panel,
       borderRadius: BorderRadius.circular(22),
       border: Border.all(color: borderColor ?? WaterColors.line.withOpacity(0.7)),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withOpacity(0.24),
-          blurRadius: 28,
-          offset: const Offset(0, 14),
+          color: const Color(0xFF12313A).withOpacity(0.07),
+          blurRadius: 18,
+          offset: const Offset(0, 8),
         ),
       ],
     ),

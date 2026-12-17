@@ -30,9 +30,38 @@ class _AdminPageState extends State<AdminPage> {
     final users = await UserStorageService.getUsersByRole('user');
     final messages = await UserStorageService.getMessages();
     if (!mounted) return;
+    final sorted = messages.toList()
+      ..sort((a, b) {
+        int statusRank(Map<String, dynamic> item) {
+          final status = (item['status'] ?? 'new').toString();
+          if (status == 'new') return 0;
+          if (status == 'investigating') return 1;
+          return 2;
+        }
+
+        int urgencyRank(Map<String, dynamic> item) {
+          final urgency = (item['urgency'] ?? 'medium').toString();
+          if (urgency == 'high') return 0;
+          if (urgency == 'medium') return 1;
+          return 2;
+        }
+
+        final aResolved = statusRank(a) == 2;
+        final bResolved = statusRank(b) == 2;
+        if (aResolved != bResolved) return aResolved ? 1 : -1;
+        if (!aResolved) {
+          final byUrgency = urgencyRank(a).compareTo(urgencyRank(b));
+          if (byUrgency != 0) return byUrgency;
+          final byStatus = statusRank(a).compareTo(statusRank(b));
+          if (byStatus != 0) return byStatus;
+        }
+        final aTime = DateTime.tryParse((a['createdAt'] ?? '').toString()) ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bTime = DateTime.tryParse((b['createdAt'] ?? '').toString()) ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return aResolved ? bTime.compareTo(aTime) : aTime.compareTo(bTime);
+      });
     setState(() {
       _usersCount = users.length;
-      _messages = messages.reversed.toList();
+      _messages = sorted;
       _loading = false;
     });
   }
@@ -145,11 +174,11 @@ class _AdminPageState extends State<AdminPage> {
         elevation: 1.5,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
-          padding: const EdgeInsets.all(15),
+          padding: const EdgeInsets.all(12),
           child: Row(
             children: [
               CircleAvatar(
-                radius: 20,
+                radius: 18,
                 backgroundColor: color.withOpacity(0.13),
                 child: Icon(icon, color: color),
               ),
@@ -169,7 +198,7 @@ class _AdminPageState extends State<AdminPage> {
                     Text(
                       value,
                       style: TextStyle(
-                        fontSize: 24,
+                        fontSize: 22,
                         fontWeight: FontWeight.w900,
                         color: color,
                       ),
@@ -194,7 +223,7 @@ class _AdminPageState extends State<AdminPage> {
     final style = filled
         ? ElevatedButton.styleFrom(
             backgroundColor: color,
-            foregroundColor: WaterColors.abyss,
+            foregroundColor: WaterColors.onAccent,
           )
         : OutlinedButton.styleFrom(
             foregroundColor: color,
@@ -221,6 +250,8 @@ class _AdminPageState extends State<AdminPage> {
     final urgency = (message['urgency'] ?? 'medium').toString();
     final id = (message['id'] ?? '').toString();
     final updating = _updatingId == id;
+    final filedLabel = _formatTime(message['createdAt']?.toString());
+    final updatedLabel = _formatTime(message['updatedAt']?.toString());
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 1.5,
@@ -275,15 +306,10 @@ class _AdminPageState extends State<AdminPage> {
                   (message['location'] ?? 'no location').toString(),
                   WaterColors.aqua,
                 ),
-                _pill(
-                  'filed ${_formatTime(message['createdAt']?.toString())}',
-                  WaterColors.muted,
-                ),
-                if ((message['updatedAt'] ?? '').toString().isNotEmpty)
-                  _pill(
-                    'updated ${_formatTime(message['updatedAt']?.toString())}',
-                    WaterColors.muted,
-                  ),
+                _pill('filed $filedLabel', WaterColors.muted),
+                if ((message['updatedAt'] ?? '').toString().isNotEmpty &&
+                    updatedLabel != filedLabel)
+                  _pill('updated $updatedLabel', WaterColors.muted),
               ],
             ),
             const SizedBox(height: 13),
@@ -337,14 +363,14 @@ class _AdminPageState extends State<AdminPage> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = WaterColors.amber;
     final visible = _visibleMessages;
+    final wideStats = MediaQuery.sizeOf(context).width > 900;
 
     return Scaffold(
       backgroundColor: WaterColors.abyss,
       appBar: AppBar(
         backgroundColor: WaterColors.abyss,
-        foregroundColor: Colors.white,
+        foregroundColor: WaterColors.ink,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -399,49 +425,52 @@ class _AdminPageState extends State<AdminPage> {
                         children: [
                           Container(
                             width: double.infinity,
-                            margin: const EdgeInsets.only(bottom: 16),
+                            margin: const EdgeInsets.only(bottom: 14),
                             clipBehavior: Clip.antiAlias,
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(26),
+                              color: const Color(0xFFF8F3E8),
+                              borderRadius: BorderRadius.circular(22),
                               border: Border.all(color: WaterColors.line.withOpacity(0.55)),
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [Color(0xFF123B43), Color(0xFF071F29)],
-                              ),
                             ),
                             child: Stack(
                               children: [
                                 const Positioned.fill(
                                   child: WaterContours(
                                     color: WaterColors.amber,
-                                    opacity: 0.14,
+                                    opacity: 0.07,
                                   ),
                                 ),
-                                Padding(
-                                  padding: const EdgeInsets.all(20),
+                                const Padding(
+                                  padding: EdgeInsets.all(14),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      waterEyebrow('officer review desk', WaterColors.amber),
-                                      const SizedBox(height: 11),
-                                      const Text(
-                                        'Every field report becomes\nan actionable water-risk decision.',
+                                      Text(
+                                        'OFFICER REVIEW DESK',
                                         style: TextStyle(
-                                          color: WaterColors.ink,
-                                          fontSize: 29,
+                                          color: WaterColors.amber,
+                                          fontSize: 11,
+                                          letterSpacing: 1.55,
                                           fontWeight: FontWeight.w900,
-                                          letterSpacing: -1.1,
-                                          height: 1.03,
                                         ),
                                       ),
-                                      const SizedBox(height: 10),
-                                      const Text(
-                                        'The officer reads the same offline device-local queue, filters by operational state and writes the review status back for the reporter.',
+                                      SizedBox(height: 4),
+                                      Text(
+                                        'Unresolved risk is sorted first.',
+                                        style: TextStyle(
+                                          color: WaterColors.ink,
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -0.25,
+                                        ),
+                                      ),
+                                      SizedBox(height: 2),
+                                      Text(
+                                        'Review status writes back to the same device-local reporter history.',
                                         style: TextStyle(
                                           color: WaterColors.muted,
-                                          height: 1.4,
-                                          fontSize: 14.5,
+                                          fontSize: 13,
+                                          height: 1.3,
                                         ),
                                       ),
                                     ],
@@ -465,26 +494,44 @@ class _AdminPageState extends State<AdminPage> {
                                 WaterColors.aqua,
                                 Icons.water_drop_outlined,
                               ),
+                              if (wideStats) ...[
+                                const SizedBox(width: 10),
+                                _statCard(
+                                  'Needs action',
+                                  '${_countStatus('new') + _countStatus('investigating')}',
+                                  WaterColors.amber,
+                                  Icons.priority_high_outlined,
+                                ),
+                                const SizedBox(width: 10),
+                                _statCard(
+                                  'Resolved',
+                                  '${_countStatus('resolved')}',
+                                  WaterColors.green,
+                                  Icons.verified_outlined,
+                                ),
+                              ],
                             ],
                           ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              _statCard(
-                                'Needs action',
-                                '${_countStatus('new') + _countStatus('investigating')}',
-                                WaterColors.amber,
-                                Icons.priority_high_outlined,
-                              ),
-                              const SizedBox(width: 10),
-                              _statCard(
-                                'Resolved',
-                                '${_countStatus('resolved')}',
-                                WaterColors.green,
-                                Icons.verified_outlined,
-                              ),
-                            ],
-                          ),
+                          if (!wideStats) ...[
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                _statCard(
+                                  'Needs action',
+                                  '${_countStatus('new') + _countStatus('investigating')}',
+                                  WaterColors.amber,
+                                  Icons.priority_high_outlined,
+                                ),
+                                const SizedBox(width: 10),
+                                _statCard(
+                                  'Resolved',
+                                  '${_countStatus('resolved')}',
+                                  WaterColors.green,
+                                  Icons.verified_outlined,
+                                ),
+                              ],
+                            ),
+                          ],
                           const SizedBox(height: 17),
                           const Text(
                             'Review queue',
@@ -510,7 +557,7 @@ class _AdminPageState extends State<AdminPage> {
                                 selectedColor: WaterColors.amber,
                                 labelStyle: TextStyle(
                                   color: active
-                                      ? WaterColors.abyss
+                                      ? WaterColors.onAccent
                                       : WaterColors.ink,
                                   fontWeight: active
                                       ? FontWeight.w800

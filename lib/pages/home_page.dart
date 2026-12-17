@@ -25,6 +25,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   late Animation<double> _animation;
   bool _locLoading = false;
   bool _submitting = false;
+  String? _feedbackMessage;
+  Color? _feedbackColor;
+  int _feedbackSerial = 0;
 
   final SpeechToText _speechToText = SpeechToText();
   bool _speechEnabled = false;
@@ -124,15 +127,20 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   void _showSnack(String message, {Color? color}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: color ?? Colors.black87,
-        width: 430,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
+    if (!mounted) return;
+    final serial = ++_feedbackSerial;
+    setState(() {
+      _feedbackMessage = message;
+      _feedbackColor = color ?? WaterColors.ink;
+    });
+    Timer(const Duration(milliseconds: 2800), () {
+      if (mounted && serial == _feedbackSerial) {
+        setState(() {
+          _feedbackMessage = null;
+          _feedbackColor = null;
+        });
+      }
+    });
   }
 
   Future<void> _autoFetchLocation() async {
@@ -227,8 +235,31 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     final phone = _phoneController.text.trim();
     final data = _dataController.text.trim();
     if (loc.isEmpty || phone.isEmpty || data.isEmpty) {
+      final missing = <String>[
+        if (loc.isEmpty) 'a location',
+        if (phone.isEmpty) 'a contact phone number',
+        if (data.isEmpty) 'field observations',
+      ];
+      final missingText = missing.length == 1
+          ? missing.first
+          : '${missing.sublist(0, missing.length - 1).join(', ')} and ${missing.last}';
       _showSnack(
-        'Please fill location, phone number, and water-quality observations.',
+        'Add $missingText before storing the report.',
+        color: Colors.red,
+      );
+      return;
+    }
+    final phoneDigits = phone.replaceAll(RegExp(r'\D'), '');
+    if (phoneDigits.length < 7) {
+      _showSnack(
+        'Enter a reachable contact phone number for officer follow-up.',
+        color: Colors.red,
+      );
+      return;
+    }
+    if (loc.trim().length < 3) {
+      _showSnack(
+        'Add a usable location or GPS fix before storing the report.',
         color: Colors.red,
       );
       return;
@@ -328,6 +359,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     required List<String> values,
     required String selected,
     required ValueChanged<String> onSelected,
+    Color Function(String value)? colorFor,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,17 +374,18 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           runSpacing: 8,
           children: values.map((value) {
             final active = selected == value;
+            final valueColor = colorFor?.call(value) ?? WaterColors.aqua;
             return ChoiceChip(
               label: Text(value),
               selected: active,
               onSelected: (_) => onSelected(value),
-              selectedColor: WaterColors.aqua,
+              selectedColor: valueColor,
               labelStyle: TextStyle(
-                color: active ? WaterColors.abyss : WaterColors.ink,
+                color: active ? WaterColors.onAccent : WaterColors.ink,
                 fontWeight: active ? FontWeight.w800 : FontWeight.w500,
               ),
               side: BorderSide(
-                color: active ? WaterColors.aqua : WaterColors.line.withOpacity(0.7),
+                color: active ? valueColor : WaterColors.line.withOpacity(0.7),
               ),
             );
           }).toList(),
@@ -370,7 +403,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       labelText: label,
       hintText: hint,
       filled: true,
-      fillColor: const Color(0xFF082832),
+      fillColor: WaterColors.inputFill,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -460,7 +493,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       backgroundColor: WaterColors.abyss,
       appBar: AppBar(
         backgroundColor: WaterColors.abyss,
-        foregroundColor: Colors.white,
+        foregroundColor: WaterColors.ink,
         elevation: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -510,52 +543,80 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         margin: const EdgeInsets.only(bottom: 16),
                         clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(26),
-                          border: Border.all(color: WaterColors.line.withOpacity(0.55)),
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF0C3945), Color(0xFF071F29)],
-                          ),
+                          color: WaterColors.panelSoft,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(color: WaterColors.line.withOpacity(0.65)),
                         ),
                         child: Stack(
                           children: [
                             const Positioned.fill(
-                              child: WaterContours(color: WaterColors.aqua, opacity: 0.16),
+                              child: WaterContours(color: WaterColors.aqua, opacity: 0.07),
                             ),
                             Padding(
-                              padding: const EdgeInsets.all(20),
+                              padding: const EdgeInsets.all(14),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  waterEyebrow('offline field desk'),
-                                  const SizedBox(height: 11),
-                                  const Text(
-                                    'Evidence stays usable\nwhen the network does not.',
-                                    style: TextStyle(
-                                      color: WaterColors.ink,
-                                      fontSize: 31,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: -1.2,
-                                      height: 1.02,
-                                    ),
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        width: 38,
+                                        height: 38,
+                                        decoration: BoxDecoration(
+                                          color: WaterColors.aqua.withOpacity(0.11),
+                                          borderRadius: BorderRadius.circular(13),
+                                        ),
+                                        child: const Icon(
+                                          Icons.offline_pin_outlined,
+                                          color: WaterColors.aqua,
+                                          size: 21,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 11),
+                                      const Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'OFFLINE FIELD DESK',
+                                              style: TextStyle(
+                                                color: WaterColors.aqua,
+                                                fontSize: 11,
+                                                letterSpacing: 1.55,
+                                                fontWeight: FontWeight.w900,
+                                              ),
+                                            ),
+                                            SizedBox(height: 4),
+                                            Text(
+                                              'Reports are stored on this device first.',
+                                              style: TextStyle(
+                                                color: WaterColors.ink,
+                                                fontSize: 17,
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: -0.25,
+                                              ),
+                                            ),
+                                            SizedBox(height: 2),
+                                            Text(
+                                              'Officer review updates appear in your history below.',
+                                              style: TextStyle(
+                                                color: WaterColors.muted,
+                                                fontSize: 13,
+                                                height: 1.3,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                   const SizedBox(height: 10),
-                                  const Text(
-                                    'Voice notes, GPS fixes, source context and urgency are written to the device first, then reviewed through the shared local health-officer queue.',
-                                    style: TextStyle(
-                                      color: WaterColors.muted,
-                                      height: 1.4,
-                                      fontSize: 14.5,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 15),
                                   Wrap(
                                     spacing: 8,
-                                    runSpacing: 8,
+                                    runSpacing: 7,
                                     children: [
                                       _statusPill('${_myReports.length} local reports', WaterColors.aqua),
-                                      _statusPill('offline-first storage', WaterColors.green),
                                       _statusPill('officer-visible status', WaterColors.amber),
                                     ],
                                   ),
@@ -652,6 +713,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                               selected: _urgency,
                               onSelected: (value) =>
                                   setState(() => _urgency = value),
+                              colorFor: _urgencyColor,
                             ),
                             const SizedBox(height: 14),
                             Row(
@@ -703,14 +765,53 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                               ],
                             ),
                             const SizedBox(height: 14),
+                            if (_feedbackMessage != null) ...[
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: (_feedbackColor ?? WaterColors.ink)
+                                      .withOpacity(0.10),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: (_feedbackColor ?? WaterColors.ink)
+                                        .withOpacity(0.28),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.info_outline,
+                                      size: 18,
+                                      color: _feedbackColor ?? WaterColors.ink,
+                                    ),
+                                    const SizedBox(width: 9),
+                                    Expanded(
+                                      child: Text(
+                                        _feedbackMessage!,
+                                        style: const TextStyle(
+                                          color: WaterColors.ink,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                            ],
                             SizedBox(
                               width: double.infinity,
                               height: 48,
                               child: ElevatedButton.icon(
                                 onPressed: _submitting ? null : _submit,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: WaterColors.green,
-                                  foregroundColor: WaterColors.abyss,
+                                  backgroundColor: WaterColors.aqua,
+                                  foregroundColor: WaterColors.onAccent,
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 13,
                                   ),
@@ -728,7 +829,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                         ),
                                       )
                                     : const Icon(
-                                        Icons.cloud_done_outlined,
+                                        Icons.save_outlined,
                                         size: 20,
                                       ),
                                 label: Text(

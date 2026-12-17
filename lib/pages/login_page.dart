@@ -78,7 +78,7 @@ class _LoginPageState extends State<LoginPage> {
               content: Text(
                 '$roleText login successful! Welcome back, ${user['name']}',
                 style: const TextStyle(
-                  color: WaterColors.abyss,
+                  color: WaterColors.onAccent,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -258,7 +258,7 @@ class _LoginPageState extends State<LoginPage> {
             duration: const Duration(milliseconds: 180),
             padding: EdgeInsets.all(compactHeight ? 10 : 15),
             decoration: BoxDecoration(
-              color: active ? color.withOpacity(0.16) : const Color(0xFF082832),
+              color: active ? color.withOpacity(0.12) : WaterColors.panelSoft,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: active ? color : WaterColors.line.withOpacity(0.72),
@@ -276,7 +276,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   child: Icon(
                     icon,
-                    color: active ? WaterColors.abyss : color,
+                    color: active ? WaterColors.onAccent : color,
                     size: compactHeight ? 20 : 25,
                   ),
                 ),
@@ -321,7 +321,7 @@ class _LoginPageState extends State<LoginPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            waterEyebrow('credential lane', activeColor),
+            waterEyebrow('choose a workspace', activeColor),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -378,15 +378,14 @@ class _LoginPageState extends State<LoginPage> {
                 return null;
               },
             ),
-            Align(
+            const Align(
               alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Forgot password feature coming soon!')),
-                  );
-                },
-                child: const Text('Forgot password?'),
+              child: Padding(
+                padding: EdgeInsets.only(top: 4, bottom: 2),
+                child: Text(
+                  'Demo accounts stay on this device.',
+                  style: TextStyle(color: WaterColors.dim, fontSize: 12.5),
+                ),
               ),
             ),
             SizedBox(
@@ -396,7 +395,7 @@ class _LoginPageState extends State<LoginPage> {
                 onPressed: _isLoading ? null : _handleLogin,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: activeColor,
-                  foregroundColor: WaterColors.abyss,
+                  foregroundColor: WaterColors.onAccent,
                 ),
                 icon: _isLoading
                     ? const SizedBox(
@@ -412,7 +411,7 @@ class _LoginPageState extends State<LoginPage> {
                 label: Text(
                   _isLoading
                       ? 'Checking credentials…'
-                      : 'Enter ${_selectedRole == 'admin' ? 'officer review' : 'field reporting'}',
+                      : 'Continue as ${_selectedRole == 'admin' ? 'health officer' : 'field reporter'}',
                 ),
               ),
             ),
@@ -467,13 +466,13 @@ class _LoginPageState extends State<LoginPage> {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF0B3541), Color(0xFF071F29)],
+          colors: [Color(0xFFE9F7F8), Color(0xFFD9EEF2)],
         ),
       ),
       child: Stack(
         children: [
           Positioned.fill(
-            child: WaterContours(color: WaterColors.aqua, opacity: wide ? 0.3 : 0.18),
+            child: WaterContours(color: WaterColors.aqua, opacity: wide ? 0.17 : 0.12),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -482,7 +481,7 @@ class _LoginPageState extends State<LoginPage> {
               waterEyebrow('water field evidence'),
               SizedBox(height: compactHeight ? 8 : 18),
               Text(
-                wide ? 'Field evidence\nbefore the network.' : 'Field evidence before the network.',
+                wide ? 'Clear water reports,\neven offline.' : 'Clear water reports, even offline.',
                 style: TextStyle(
                   color: WaterColors.ink,
                   fontSize: compactHeight ? 25 : (wide ? 48 : 34),
@@ -494,7 +493,7 @@ class _LoginPageState extends State<LoginPage> {
               if (!compactHeight) ...[
                 const SizedBox(height: 15),
                 const Text(
-                  'Voice notes, GPS fixes, source context and officer review stay in one offline-first water-quality ledger.',
+                  'Voice notes, GPS fixes, source context and officer review stay in one device-local water-quality record.',
                   style: TextStyle(color: WaterColors.muted, fontSize: 15.5, height: 1.45),
                 ),
                 const SizedBox(height: 22),
@@ -527,7 +526,7 @@ class _LoginPageState extends State<LoginPage> {
       body: Stack(
         children: [
           const Positioned.fill(
-            child: WaterContours(color: WaterColors.blue, opacity: 0.08),
+            child: WaterContours(color: WaterColors.blue, opacity: 0.055),
           ),
           SafeArea(
             child: Center(
@@ -578,7 +577,7 @@ class _HeroProof extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF082832),
+        color: WaterColors.panel,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: WaterColors.line.withOpacity(0.65)),
       ),

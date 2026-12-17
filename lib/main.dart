@@ -20,7 +20,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = ColorScheme.fromSeed(
       seedColor: WaterColors.aqua,
-      brightness: Brightness.dark,
+      brightness: Brightness.light,
       surface: WaterColors.panel,
     );
 
@@ -36,7 +36,7 @@ class MyApp extends StatelessWidget {
         ),
         useMaterial3: true,
         scaffoldBackgroundColor: WaterColors.abyss,
-        textTheme: ThemeData.dark().textTheme.apply(
+        textTheme: ThemeData.light().textTheme.apply(
           bodyColor: WaterColors.ink,
           displayColor: WaterColors.ink,
         ),
@@ -56,7 +56,7 @@ class MyApp extends StatelessWidget {
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: const Color(0xFF082832),
+          fillColor: WaterColors.inputFill,
           labelStyle: const TextStyle(color: WaterColors.muted),
           hintStyle: const TextStyle(color: WaterColors.dim),
           prefixIconColor: WaterColors.aqua,
@@ -78,7 +78,7 @@ class MyApp extends StatelessWidget {
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
             backgroundColor: WaterColors.aqua,
-            foregroundColor: WaterColors.abyss,
+            foregroundColor: WaterColors.onAccent,
             padding: const EdgeInsets.symmetric(vertical: 16),
             textStyle: const TextStyle(fontWeight: FontWeight.w900),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
