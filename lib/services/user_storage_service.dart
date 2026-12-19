@@ -29,8 +29,14 @@ class UserStorageService {
       // Get existing users
       List<Map<String, dynamic>> users = await getUsers();
 
-      // Check if user already exists
-      bool userExists = users.any((user) => user['email'] == email);
+      // Check if user already exists. Email identity is case-insensitive —
+      // validateLogin lowercases both sides, so without this normalization
+      // "Alice@x.com" and "alice@x.com" could both register and the second
+      // account would be permanently shadowed by the first at login.
+      final normalizedEmail = email.trim().toLowerCase();
+      bool userExists = users.any(
+        (user) => (user['email'] ?? '').toString().toLowerCase() == normalizedEmail,
+      );
       if (userExists) {
         return false; // User already exists
       }
@@ -39,7 +45,7 @@ class UserStorageService {
       final verifier = await PasswordSecurity.createVerifier(password);
       final userData = <String, dynamic>{
         'name': name,
-        'email': email,
+        'email': normalizedEmail,
         'role': role,
         'createdAt': DateTime.now().toIso8601String(),
         ...verifier,
