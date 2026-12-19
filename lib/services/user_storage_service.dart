@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
+import 'password_security.dart';
 
 class UserStorageService {
   static const String _usersKey = 'registered_users';
@@ -33,13 +35,14 @@ class UserStorageService {
         return false; // User already exists
       }
 
-      // Add new user
-      final userData = {
+      // Add new user. Only a salted one-way verifier is stored locally.
+      final verifier = await PasswordSecurity.createVerifier(password);
+      final userData = <String, dynamic>{
         'name': name,
         'email': email,
-        'password': password, // In production, this should be hashed
         'role': role,
         'createdAt': DateTime.now().toIso8601String(),
+        ...verifier,
       };
 
       // Add role-specific fields
@@ -78,31 +81,93 @@ class UserStorageService {
     }
   }
 
-  // Validate user login
+  // Validate user login without exposing authentication material to app state.
   static Future<Map<String, dynamic>?> validateLogin({
     required String email,
     required String password,
     required String role,
   }) async {
     try {
-      List<Map<String, dynamic>> users = await getUsers();
+      final normalizedEmail = email.trim().toLowerCase();
+      final users = await getUsers();
 
-      // Find user with matching email, password, and role
-      Map<String, dynamic>? user = users
-          .cast<Map<String, dynamic>?>()
-          .firstWhere(
-            (user) =>
-                user != null &&
-                user['email'] == email &&
-                user['password'] == password &&
-                user['role'] == role,
-            orElse: () => null,
+      for (var index = 0; index < users.length; index += 1) {
+        final user = users[index];
+        if ((user['email'] ?? '').toString().toLowerCase() != normalizedEmail ||
+            (user['role'] ?? '').toString() != role) {
+          continue;
+        }
+
+        var valid = false;
+        final storedHash = (user['passwordHash'] ?? '').toString();
+        if (storedHash.isNotEmpty) {
+          valid = await PasswordSecurity.verifyPassword(
+            password: password,
+            saltBase64: (user['passwordSalt'] ?? '').toString(),
+            expectedHashBase64: storedHash,
+            iterationCount: user['passwordIterations'] is int
+                ? user['passwordIterations'] as int
+                : int.tryParse((user['passwordIterations'] ?? '').toString()) ??
+                      PasswordSecurity.iterations,
           );
+        } else if ((user['password'] ?? '').toString() == password) {
+          valid = true;
+          final verifier = await PasswordSecurity.createVerifier(password);
+          users[index] = <String, dynamic>{...user, ...verifier}
+            ..remove('password');
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(_usersKey, jsonEncode(users));
+        }
 
-      return user;
+        if (valid) {
+          return _publicUser(users[index]);
+        }
+      }
+      return null;
     } catch (e) {
       print('Error validating login: $e');
       return null;
+    }
+  }
+
+  static Map<String, dynamic> _publicUser(Map<String, dynamic> user) {
+    return Map<String, dynamic>.from(user)
+      ..remove('password')
+      ..remove('passwordAlgorithm')
+      ..remove('passwordIterations')
+      ..remove('passwordSalt')
+      ..remove('passwordHash');
+  }
+
+  static Future<void> migrateLegacyPasswords() async {
+    try {
+      final users = await getUsers();
+      var changed = false;
+      for (var index = 0; index < users.length; index += 1) {
+        final legacy = (users[index]['password'] ?? '').toString();
+        if (legacy.isEmpty) continue;
+        final verifier = await PasswordSecurity.createVerifier(legacy);
+        users[index] = <String, dynamic>{...users[index], ...verifier}
+          ..remove('password');
+        changed = true;
+      }
+      final prefs = await SharedPreferences.getInstance();
+      if (changed) {
+        await prefs.setString(_usersKey, jsonEncode(users));
+      }
+
+      final currentJson = prefs.getString(_currentUserKey);
+      if (currentJson != null) {
+        final current = Map<String, dynamic>.from(jsonDecode(currentJson));
+        final hadAuthenticationMaterial = current.keys.any(
+          (key) => key.toString().startsWith('password'),
+        );
+        if (hadAuthenticationMaterial) {
+          await prefs.setString(_currentUserKey, jsonEncode(_publicUser(current)));
+        }
+      }
+    } catch (e) {
+      print('Error migrating legacy passwords: $e');
     }
   }
 
@@ -133,6 +198,7 @@ class UserStorageService {
 
   // Seed a small, explicit demo dataset for screenshot and review builds.
   static Future<void> seedDemoData() async {
+    await migrateLegacyPasswords();
     await saveUser(
       name: 'Demo Reporter',
       email: 'demo@water.local',
@@ -346,7 +412,7 @@ class UserStorageService {
   static Future<bool> setCurrentUser(Map<String, dynamic> user) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_currentUserKey, jsonEncode(user));
+      await prefs.setString(_currentUserKey, jsonEncode(_publicUser(user)));
       return true;
     } catch (e) {
       print('Error setting current user: $e');

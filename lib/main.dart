@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'pages/login_page.dart';
 import 'services/user_storage_service.dart';
@@ -9,6 +11,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (demoMode) {
     await UserStorageService.seedDemoData();
+  } else {
+    unawaited(UserStorageService.migrateLegacyPasswords());
   }
   runApp(const MyApp());
 }

@@ -24,7 +24,7 @@ The current interface uses a water-specific field-evidence design system instead
 
 ### 🔐 Authentication & User Management
 - ✅ Role-based registration (User/Reporter and Admin/Healthcare Worker)
-- ✅ Secure login with email and password
+- ✅ Device-local email/password login using salted one-way PBKDF2 verifiers rather than readable stored passwords
 - ✅ Role-specific fields during registration:
   - **Users**: Age, Address, Phone Number
   - **Admins**: Terms & Conditions acceptance
@@ -73,6 +73,10 @@ The current interface uses a water-specific field-evidence design system instead
   - Messages with timestamp and metadata
   - Reports with location and content
   - Samples (structure ready for enhancement)
+- ⚠️ **Demo security boundary**:
+  - Passwords are stored only as salted PBKDF2-HMAC-SHA256 verifiers, with unique random salts and legacy plaintext migration at startup or successful sign-in.
+  - Current-user session objects omit password/verifier internals.
+  - Offline device-local storage still cannot provide server-side identity, access control, audit logging, or protection against a malicious device owner.
 
 ### 🎨 User Interface
 - ✅ **Material Design 3** with custom theming

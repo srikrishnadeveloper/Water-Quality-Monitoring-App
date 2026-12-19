@@ -491,11 +491,11 @@ class _RegistrationPageState extends State<RegistrationPage> {
                                         ),
                                         children: [
                                           const TextSpan(
-                                            text: 'I understand this demo stores account data ',
-
+                                            text:
+                                                'I understand account data stays only on this device and passwords use ',
                                           ),
                                           TextSpan(
-                                            text: 'only on this device',
+                                            text: 'one-way verifiers',
                                             style: TextStyle(
                                               color: primaryColor,
                                               fontWeight: FontWeight.w700,
