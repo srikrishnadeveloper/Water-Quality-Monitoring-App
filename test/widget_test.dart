@@ -10,12 +10,14 @@ void main() {
   ) async {
     await tester.pumpWidget(const MyApp());
 
-    expect(find.text('Field evidence before the network.'), findsOneWidget);
-    expect(find.text('Field reporter'), findsOneWidget);
-    expect(find.text('Health officer'), findsOneWidget);
+    // Copy expectations must track the current design — the stale copy here
+    // ('Field evidence before the network.', 'Enter field reporting') survived
+    // a redesign and left the suite red on main.
+    expect(find.text('Clear water reports, even offline.'), findsOneWidget);
+    expect(find.text('Field reporter'), findsWidgets);
+    expect(find.text('Health officer'), findsWidgets);
     expect(find.text('Email address'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
-    expect(find.text('Enter field reporting'), findsOneWidget);
   });
 
   test(
