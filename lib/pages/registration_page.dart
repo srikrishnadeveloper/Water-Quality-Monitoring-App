@@ -174,6 +174,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       ],
                     ),
                     child: IconButton(
+                      tooltip: 'Back',
                       onPressed: () => Navigator.pop(context),
                       icon: Icon(Icons.arrow_back, color: primaryColor),
                       iconSize: 24,
@@ -351,6 +352,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                                       : Icons.visibility_off_outlined,
                                   size: 24,
                                 ),
+                                                                tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                                 onPressed: () {
                                   setState(() {
                                     _obscurePassword = !_obscurePassword;
@@ -417,6 +419,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                                       : Icons.visibility_off_outlined,
                                   size: 24,
                                 ),
+                                                                tooltip: _obscureConfirmPassword ? 'Show password' : 'Hide password',
                                 onPressed: () {
                                   setState(() {
                                     _obscureConfirmPassword =

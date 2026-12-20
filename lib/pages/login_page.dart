@@ -348,6 +348,7 @@ class _LoginPageState extends State<LoginPage> {
                         ? Icons.visibility_outlined
                         : Icons.visibility_off_outlined,
                   ),
+                  tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                   onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                 ),
               ),
