@@ -19,6 +19,8 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _demoDataMissing = false;
+  bool _restoringDemo = false;
   String _selectedRole = 'user'; // 'user' or 'admin'
   static const _demoMode = String.fromEnvironment('WATER_DEMO') == 'true';
 
@@ -28,7 +30,36 @@ class _LoginPageState extends State<LoginPage> {
     if (_demoMode) {
       _emailController.text = 'demo@water.local';
       _passwordController.text = 'demo123';
+      _checkDemoData();
     }
+  }
+
+  Future<void> _checkDemoData() async {
+    if (!_demoMode) return;
+    final users = await UserStorageService.getUsers();
+    final hasReporter = users.any(
+      (user) => user['email'] == 'demo@water.local' && user['role'] == 'user',
+    );
+    final hasOfficer = users.any(
+      (user) => user['email'] == 'admin@water.local' && user['role'] == 'admin',
+    );
+    if (!mounted) return;
+    setState(() => _demoDataMissing = !hasReporter || !hasOfficer);
+  }
+
+  Future<void> _restoreDemoData() async {
+    if (_restoringDemo) return;
+    setState(() => _restoringDemo = true);
+    await UserStorageService.restoreDemoData();
+    await _checkDemoData();
+    if (!mounted) return;
+    setState(() {
+      _restoringDemo = false;
+      _emailController.text = _selectedRole == 'admin'
+          ? 'admin@water.local'
+          : 'demo@water.local';
+      _passwordController.text = 'demo123';
+    });
   }
 
   @override
@@ -68,9 +99,8 @@ class _LoginPageState extends State<LoginPage> {
         });
 
         if (user != null) {
-          // Set current user
-          await UserStorageService.setCurrentUser(user);
-
+          // The open route owns session state in memory. No persistent
+          // current-user key is written because the app does not restore one.
           // Clear form and continue directly; successful navigation is the feedback.
           _emailController.clear();
           _passwordController.clear();
@@ -416,6 +446,33 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ],
             ),
+            if (_demoMode && _demoDataMissing) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _restoringDemo ? null : _restoreDemoData,
+                  icon: _restoringDemo
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.restore_outlined, size: 18),
+                  label: Text(
+                    _restoringDemo ? 'Restoring demo data…' : 'Restore demo data',
+                  ),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 5),
+                child: Text(
+                  'Erased demo records stay erased until you explicitly restore them.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: WaterColors.dim, fontSize: 12),
+                ),
+              ),
+            ],
             if (kDebugMode)
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,

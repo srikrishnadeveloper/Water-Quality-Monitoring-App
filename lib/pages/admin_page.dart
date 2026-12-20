@@ -13,9 +13,12 @@ class AdminPage extends StatefulWidget {
 }
 
 class _AdminPageState extends State<AdminPage> {
+  static const _demoMode = String.fromEnvironment('WATER_DEMO') == 'true';
+
   int _usersCount = 0;
   List<Map<String, dynamic>> _messages = [];
   bool _loading = true;
+  bool _erasing = false;
   String _filter = 'all';
   String? _updatingId;
   String? _feedbackMessage;
@@ -79,6 +82,53 @@ class _AdminPageState extends State<AdminPage> {
   List<Map<String, dynamic>> get _visibleMessages {
     if (_filter == 'all') return _messages;
     return _messages.where((m) => (m['status'] ?? 'new') == _filter).toList();
+  }
+
+  Future<void> _eraseMyData() async {
+    final email = (widget.admin['email'] ?? '').toString();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Erase your local water data?'),
+          content: Text(
+            'This removes the health-officer account and every direct message, legacy report row or sample linked to $email from this device. Reporter-filed water evidence from other accounts remains. This cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: WaterColors.coral,
+                foregroundColor: WaterColors.onAccent,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Erase my data'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _erasing = true);
+    final erased = await UserStorageService.eraseUserData(email);
+    if (!mounted) return;
+    if (erased) {
+      if (_demoMode) {
+        await UserStorageService.markDemoDataErased();
+        if (!mounted) return;
+      }
+      Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+      return;
+    }
+    setState(() => _erasing = false);
+    _showSnack(
+      'Could not erase the device-local records',
+      Colors.red.shade700,
+    );
   }
 
   Future<void> _setStatus(Map<String, dynamic> message, String status) async {
@@ -409,6 +459,11 @@ class _AdminPageState extends State<AdminPage> {
           ],
         ),
         actions: [
+          IconButton(
+            onPressed: _erasing ? null : _eraseMyData,
+            icon: const Icon(Icons.delete_outline),
+            tooltip: 'Erase my local data',
+          ),
           IconButton(
             onPressed: _loadData,
             icon: const Icon(Icons.refresh),

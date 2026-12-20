@@ -10,6 +10,7 @@ class UserStorageService {
   static const String _reportsKey = 'reports';
   static const String _samplesKey = 'samples';
   static const String _currentUserKey = 'current_user';
+  static const String _demoErasureKey = 'water_demo_data_erased';
 
   static const _uuid = Uuid();
 
@@ -136,6 +137,9 @@ class UserStorageService {
     }
   }
 
+  static String _normalizedEmail(Object? email) =>
+      (email ?? '').toString().trim().toLowerCase();
+
   static Map<String, dynamic> _publicUser(Map<String, dynamic> user) {
     return Map<String, dynamic>.from(user)
       ..remove('password')
@@ -162,16 +166,10 @@ class UserStorageService {
         await prefs.setString(_usersKey, jsonEncode(users));
       }
 
-      final currentJson = prefs.getString(_currentUserKey);
-      if (currentJson != null) {
-        final current = Map<String, dynamic>.from(jsonDecode(currentJson));
-        final hadAuthenticationMaterial = current.keys.any(
-          (key) => key.toString().startsWith('password'),
-        );
-        if (hadAuthenticationMaterial) {
-          await prefs.setString(_currentUserKey, jsonEncode(_publicUser(current)));
-        }
-      }
+      // Legacy builds persisted a current-user profile even though no product
+      // flow restores it. That write-only identity residue is removed rather
+      // than sanitized and kept.
+      await prefs.remove(_currentUserKey);
     } catch (e) {
       print('Error migrating legacy passwords: $e');
     }
@@ -205,6 +203,8 @@ class UserStorageService {
   // Seed a small, explicit demo dataset for screenshot and review builds.
   static Future<void> seedDemoData() async {
     await migrateLegacyPasswords();
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_demoErasureKey) == true) return;
     await saveUser(
       name: 'Demo Reporter',
       email: 'demo@water.local',
@@ -592,6 +592,56 @@ class UserStorageService {
     } catch (e) {
       print('Error getting messages for user: $e');
       return [];
+    }
+  }
+
+  static Future<void> markDemoDataErased() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_demoErasureKey, true);
+  }
+
+  static Future<void> restoreDemoData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_demoErasureKey);
+    await seedDemoData();
+  }
+
+  // Remove one identity's device-local account and evidence without touching
+  // unrelated users or unrelated SharedPreferences keys.
+  static Future<bool> eraseUserData(String email) async {
+    try {
+      final normalized = _normalizedEmail(email);
+      if (normalized.isEmpty) return false;
+      final prefs = await SharedPreferences.getInstance();
+
+      bool matches(Object? value) => _normalizedEmail(value) == normalized;
+
+      final users = await getUsers();
+      users.removeWhere((user) => matches(user['email']));
+      await prefs.setString(_usersKey, jsonEncode(users));
+
+      final messages = await getMessages();
+      messages.removeWhere(
+        (message) => matches(message['fromEmail']) || matches(message['toEmail']),
+      );
+      await prefs.setString(_messagesKey, jsonEncode(messages));
+
+      final reports = await getReports();
+      reports.removeWhere((report) => matches(report['reporterEmail']));
+      await prefs.setString(_reportsKey, jsonEncode(reports));
+
+      final samples = await getSamples();
+      samples.removeWhere((sample) => matches(sample['collectedBy']));
+      await prefs.setString(_samplesKey, jsonEncode(samples));
+
+      final current = await getCurrentUser();
+      if (current != null && matches(current['email'])) {
+        await prefs.remove(_currentUserKey);
+      }
+      return true;
+    } catch (e) {
+      print('Error erasing user data: $e');
+      return false;
     }
   }
 

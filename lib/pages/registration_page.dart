@@ -495,7 +495,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                                         children: [
                                           const TextSpan(
                                             text:
-                                                'I understand account data stays only on this device and passwords use ',
+                                                'I understand account data stays only on this device, can be erased later, and passwords use ',
                                           ),
                                           TextSpan(
                                             text: 'one-way verifiers',

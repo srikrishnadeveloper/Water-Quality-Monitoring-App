@@ -121,6 +121,145 @@ void main() {
   );
 
   test(
+    'scoped erasure removes only the target identity\'s device-local evidence',
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({
+        'registered_users': jsonEncode([
+          {
+            'name': 'Target Reporter',
+            'email': 'target@example.org',
+            'role': 'user',
+            'phone': '9000000001',
+          },
+          {
+            'name': 'Other Reporter',
+            'email': 'other@example.org',
+            'role': 'user',
+            'phone': '9000000002',
+          },
+        ]),
+        'messages': jsonEncode([
+          {
+            'id': 'target-report',
+            'fromEmail': 'target@example.org',
+            'message': 'target report',
+            'phone': '9000000001',
+          },
+          {
+            'id': 'target-direct',
+            'toEmail': 'target@example.org',
+            'fromEmail': 'other@example.org',
+            'text': 'direct reply',
+          },
+          {
+            'id': 'other-report',
+            'fromEmail': 'other@example.org',
+            'message': 'other report',
+            'phone': '9000000002',
+          },
+        ]),
+        'reports': jsonEncode([
+          {
+            'id': 'target-legacy-report',
+            'reporterEmail': 'target@example.org',
+            'reportText': 'legacy target',
+          },
+          {
+            'id': 'other-legacy-report',
+            'reporterEmail': 'other@example.org',
+            'reportText': 'legacy other',
+          },
+        ]),
+        'samples': jsonEncode([
+          {
+            'id': 'target-sample',
+            'collectedBy': 'target@example.org',
+            'waterbodyName': 'target waterbody',
+          },
+          {
+            'id': 'other-sample',
+            'collectedBy': 'other@example.org',
+            'waterbodyName': 'other waterbody',
+          },
+        ]),
+        'current_user': jsonEncode({
+          'name': 'Target Reporter',
+          'email': 'target@example.org',
+          'role': 'user',
+        }),
+        'unrelated-preference': 'keep-me',
+      });
+
+      final erased = await UserStorageService.eraseUserData(
+        ' TARGET@example.org ',
+      );
+      expect(erased, isTrue);
+
+      final users = await UserStorageService.getUsers();
+      expect(users, hasLength(1));
+      expect(users.single['email'], 'other@example.org');
+
+      final messages = await UserStorageService.getMessages();
+      expect(messages, hasLength(1));
+      expect(messages.single['id'], 'other-report');
+
+      final reports = await UserStorageService.getReports();
+      expect(reports, hasLength(1));
+      expect(reports.single['id'], 'other-legacy-report');
+
+      final samples = await UserStorageService.getSamples();
+      expect(samples, hasLength(1));
+      expect(samples.single['id'], 'other-sample');
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('current_user'), isNull);
+      expect(prefs.getString('unrelated-preference'), 'keep-me');
+      for (final key in [
+        'registered_users',
+        'messages',
+        'reports',
+        'samples',
+      ]) {
+        expect(prefs.getString(key)!.contains('target@example.org'), isFalse);
+        expect(prefs.getString(key)!.contains('9000000001'), isFalse);
+      }
+    },
+  );
+
+  test(
+    'demo erasure pauses automatic seeding until explicit restore',
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({});
+
+      await UserStorageService.seedDemoData();
+      expect(await UserStorageService.getUsers(), hasLength(2));
+      expect(await UserStorageService.getMessages(), hasLength(3));
+
+      final erased = await UserStorageService.eraseUserData('demo@water.local');
+      expect(erased, isTrue);
+      await UserStorageService.markDemoDataErased();
+      expect(await UserStorageService.getUsers(), hasLength(1));
+      expect(await UserStorageService.getMessages(), isEmpty);
+
+      await UserStorageService.seedDemoData();
+      expect(await UserStorageService.getUsers(), hasLength(1));
+      expect(await UserStorageService.getMessages(), isEmpty);
+
+      await UserStorageService.restoreDemoData();
+      final users = await UserStorageService.getUsers();
+      expect(users, hasLength(2));
+      expect(
+        users.map((user) => user['email']),
+        containsAll(['demo@water.local', 'admin@water.local']),
+      );
+      expect(await UserStorageService.getMessages(), hasLength(3));
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
+  test(
     'legacy plaintext credentials migrate after one successful login',
     () async {
       TestWidgetsFlutterBinding.ensureInitialized();
@@ -159,9 +298,7 @@ void main() {
       expect(rawUsers.contains('LegacyDemo7'), isFalse);
 
       await UserStorageService.migrateLegacyPasswords();
-      final rawCurrent = prefs.getString('current_user') ?? '';
-      expect(rawCurrent.contains('LegacyDemo7'), isFalse);
-      expect(rawCurrent.contains('password'), isFalse);
+      expect(prefs.getString('current_user'), isNull);
     },
     timeout: const Timeout(Duration(minutes: 2)),
   );

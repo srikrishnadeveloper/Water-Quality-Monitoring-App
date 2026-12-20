@@ -32,6 +32,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   final SpeechToText _speechToText = SpeechToText();
   bool _speechEnabled = false;
   bool _speechListening = false;
+  bool _erasing = false;
 
   String _sourceType = 'Community tap';
   String _urgency = _demoMode ? 'high' : 'medium';
@@ -141,6 +142,53 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         });
       }
     });
+  }
+
+  Future<void> _eraseMyData() async {
+    final email = (widget.user['email'] ?? '').toString();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Erase your local water data?'),
+          content: Text(
+            'This removes the account and every report, direct message, legacy report row or sample linked to $email from this device. Other accounts and reports remain. This cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: WaterColors.coral,
+                foregroundColor: WaterColors.onAccent,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Erase my data'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _erasing = true);
+    final erased = await UserStorageService.eraseUserData(email);
+    if (!mounted) return;
+    if (erased) {
+      if (_demoMode) {
+        await UserStorageService.markDemoDataErased();
+        if (!mounted) return;
+      }
+      Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+      return;
+    }
+    setState(() => _erasing = false);
+    _showSnack(
+      'Could not erase the device-local records. Please retry.',
+      color: Colors.red,
+    );
   }
 
   Future<void> _autoFetchLocation() async {
@@ -514,6 +562,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           ],
         ),
         actions: [
+          IconButton(
+            onPressed: _erasing ? null : _eraseMyData,
+            icon: const Icon(Icons.delete_outline),
+            tooltip: 'Erase my local data',
+          ),
           IconButton(
             onPressed: () {
               ScaffoldMessenger.of(context).clearSnackBars();

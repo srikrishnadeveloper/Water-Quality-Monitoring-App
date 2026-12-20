@@ -14,7 +14,7 @@ For screenshots, design review, or a credential-free walkthrough, build the expl
 flutter build web --dart-define=WATER_DEMO=true
 ```
 
-The demo build seeds two local accounts — `demo@water.local` for the reporter role and `admin@water.local` for the healthcare-worker role. Both use the password `demo123`. Demo data remains local to the browser/device; leave `WATER_DEMO` unset for normal registration and authentication.
+The demo build seeds two local accounts — `demo@water.local` for the reporter role and `admin@water.local` for the healthcare-worker role. Both use the password `demo123`. Demo data remains local to the browser/device; leave `WATER_DEMO` unset for normal registration and authentication. If demo data is erased through the workspace control, automatic seeding pauses until the reviewer explicitly chooses **Restore demo data** on the login screen.
 
 ## Field-evidence interface
 
@@ -28,7 +28,8 @@ The current interface uses a water-specific field-evidence design system instead
 - ✅ Role-specific fields during registration:
   - **Users**: Age, Address, Phone Number
   - **Admins**: Terms & Conditions acceptance
-- ✅ Current user session management
+- ✅ Route-local in-memory session state without a persistent current-user key
+- ✅ Scoped erase-my-data control with exact confirmation in reporter/officer workspaces
 - ✅ Secure logout with navigation reset
 
 ### 👤 User/Reporter Features
@@ -40,6 +41,7 @@ The current interface uses a water-specific field-evidence design system instead
   - Phone number field pre-filled from the reporter profile
   - Multi-line observations with **Speech-to-Text** 🎤
 - ✅ **Local report history**: reporters can see every offline submission and its review status
+- ✅ **Scoped local erasure**: a workspace action removes only the signed-in identity's account-linked evidence while preserving other users' records
 - ✅ **Demo review helpers**: explicit `WATER_DEMO` builds fill a deterministic GPS fix and demo voice transcript without changing normal production behavior
 - ✅ Hydrology-inspired field-evidence theming with aqua reporter actions
 
@@ -75,8 +77,9 @@ The current interface uses a water-specific field-evidence design system instead
   - Samples (structure ready for enhancement)
 - ⚠️ **Demo security boundary**:
   - Passwords are stored only as salted PBKDF2-HMAC-SHA256 verifiers, with unique random salts and legacy plaintext migration at startup or successful sign-in.
-  - Current-user session objects omit password/verifier internals.
-  - Offline device-local storage still cannot provide server-side identity, access control, audit logging, or protection against a malicious device owner.
+  - Signing in does not write a persistent current-user profile; the open route owns session state in memory and startup removes legacy current-user residue.
+  - Scoped erasure removes the signed-in identity's account, linked water reports/direct messages, legacy report rows and samples without clearing unrelated preferences or other users' evidence. In demo mode a non-personal boolean pause flag prevents automatic reseeding until explicit restore.
+  - Offline device-local storage still cannot provide server-side identity, access control, audit logging, encrypted-at-rest storage, legal compliance, or protection against a malicious device owner.
 
 ### 🎨 User Interface
 - ✅ **Material Design 3** with custom theming
@@ -198,6 +201,10 @@ flutter build ios --release
 3. **View Your Reports**
    - Scroll to "My offline report history"
    - See source, urgency, location, timestamp and the current review status
+
+4. **Erase Your Local Data**
+   - Use the trash action in the workspace app bar
+   - Read the exact-scope confirmation, then erase only if you want your account and linked evidence removed from this device
 
 ### For Healthcare Workers (Admins)
 
