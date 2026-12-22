@@ -517,14 +517,17 @@ class _LoginPageState extends State<LoginPage> {
             children: [
               waterEyebrow('water field evidence'),
               SizedBox(height: compactHeight ? 8 : 18),
-              Text(
-                wide ? 'Clear water reports,\neven offline.' : 'Clear water reports, even offline.',
-                style: TextStyle(
-                  color: WaterColors.ink,
-                  fontSize: compactHeight ? 25 : (wide ? 48 : 34),
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: wide ? -2.2 : -1.1,
-                  height: 0.98,
+              Semantics(
+                header: true,
+                child: Text(
+                  wide ? 'Clear water reports,\neven offline.' : 'Clear water reports, even offline.',
+                  style: TextStyle(
+                    color: WaterColors.ink,
+                    fontSize: compactHeight ? 25 : (wide ? 48 : 34),
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: wide ? -2.2 : -1.1,
+                    height: 0.98,
+                  ),
                 ),
               ),
               if (!compactHeight) ...[
