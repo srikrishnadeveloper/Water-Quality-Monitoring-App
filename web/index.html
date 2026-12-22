@@ -17,6 +17,7 @@
     the `--base-href` argument provided to `flutter build`.
   -->
   <base href="$FLUTTER_BASE_HREF">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Offline-first water-quality field evidence and health-officer review.">
@@ -61,10 +62,46 @@
       background: #F3F8F9;
       color: #12313A;
     }
+    body{font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}
+    .flutter-boot{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;box-sizing:border-box;padding:22px;background:linear-gradient(180deg,#f4fafb 0%,#e8f3f4 100%);color:#12313a;transition:opacity .22s ease,visibility .22s ease;}
+    .flutter-boot.boot-hidden{opacity:0;visibility:hidden;pointer-events:none;}
+    .boot-card{position:relative;width:min(430px,calc(100vw - 44px));box-sizing:border-box;padding:30px;border:1px solid rgba(20,112,122,.22);border-radius:28px;background:rgba(255,255,255,.86);box-shadow:0 24px 70px rgba(27,81,91,.13),inset 0 1px 0 #fff;overflow:hidden;}
+    .boot-card::before{content:"";position:absolute;inset:-80px -120px auto auto;width:330px;height:330px;border-radius:50%;background:repeating-radial-gradient(circle,rgba(20,112,122,.11) 0 1px,transparent 1px 24px);opacity:.85;}
+    .boot-content{position:relative;}
+    .boot-top{display:flex;align-items:center;gap:12px;margin-bottom:28px;}
+    .boot-pin{position:relative;width:42px;height:42px;flex:0 0 auto;border-radius:16px;background:#14707a;box-shadow:0 10px 24px rgba(20,112,122,.24);}
+    .boot-pin::before{content:"";position:absolute;left:13px;top:10px;width:15px;height:15px;border-radius:50% 50% 50% 0;background:#e8f7f6;transform:rotate(-45deg);}
+    .boot-pin::after{content:"";position:absolute;left:18px;top:14px;width:6px;height:6px;border-radius:50%;background:#14707a;}
+    .boot-topline{margin:0;color:#14707a;font-size:11px;font-weight:850;letter-spacing:.18em;text-transform:uppercase;}
+    .boot-offline{margin:3px 0 0;color:#9a6411;font-size:11px;font-weight:750;letter-spacing:.03em;}
+    .boot-kicker{margin:0 0 7px;color:#227c85;font-size:11px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;}
+    .boot-title{margin:0;max-width:330px;color:#102b32;font-size:clamp(27px,7vw,36px);line-height:1.04;letter-spacing:-.045em;}
+    .boot-copy{margin:14px 0 26px;max-width:320px;color:#526d73;font-size:14px;line-height:1.55;}
+    .boot-meter{height:7px;border-radius:999px;background:#d7e9ea;overflow:hidden;}
+    .boot-meter span{display:block;width:44%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#14707a,#58a99e);animation:boot-scan 1.35s ease-in-out infinite;}
+    .boot-stage{min-height:18px;margin:13px 0 0;color:#24444b;font-size:12px;font-weight:750;letter-spacing:.02em;}
+    .flutter-boot[data-boot-error="true"] .boot-meter span{width:100%;animation:none;background:#b8433a;}
+    @keyframes boot-scan{0%{transform:translateX(-105%)}100%{transform:translateX(235%)}}
+    @media (prefers-reduced-motion:reduce){.flutter-boot{transition:none}.boot-meter span{animation:none;width:100%}}
   </style>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <div class="flutter-boot" data-flutter-boot data-loading-label="Loading the offline field desk." data-engine-label="Initializing the evidence workspace." data-run-label="Opening water field evidence." data-error-label="Water Field Evidence could not start. Reload to try again." role="status" aria-live="polite">
+    <section class="boot-card" aria-label="Water Field Evidence startup">
+      <div class="boot-content">
+        <div class="boot-top">
+          <span class="boot-pin" aria-hidden="true"></span>
+          <div><p class="boot-topline">Water Field Evidence</p><p class="boot-offline">offline-first field desk</p></div>
+        </div>
+        <p class="boot-kicker">civic reporting</p>
+        <h1 class="boot-title">Clear water reports, even offline.</h1>
+        <p class="boot-copy">Preparing offline reports, GPS context and officer review.</p>
+        <div class="boot-meter" aria-hidden="true"><span></span></div>
+        <p class="boot-stage" data-boot-stage>Loading the offline field desk.</p>
+      </div>
+    </section>
+  </div>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
