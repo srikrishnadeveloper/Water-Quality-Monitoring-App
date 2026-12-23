@@ -8,6 +8,8 @@ This app enables community reporters to submit water quality reports with locati
 
 ## Demo web build
 
+**Hosted demo:** [water-quality-monitor.appwrite.network](https://water-quality-monitor.appwrite.network) — credential-free demo build running in the browser.
+
 For screenshots, design review, or a credential-free walkthrough, build the explicit demo mode:
 
 ```bash
@@ -363,7 +365,7 @@ This project is open source and available under the [MIT License](LICENSE).
 
 For support, please contact:
 - Email: srik2@example.com
-- Issues: [GitHub Issues](https://github.com/yourusername/water/issues)
+- Issues: [GitHub Issues](https://github.com/srikrishnadeveloper/Water-Quality-Monitoring-App/issues)
 
 ## 🙏 Acknowledgments
 
