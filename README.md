@@ -148,8 +148,8 @@ dependencies:
 
 1. **Clone the repository**
    ```bash
-   git clone <repository-url>
-   cd water
+   git clone https://github.com/srikrishnadeveloper/Water-Quality-Monitoring-App.git
+   cd Water-Quality-Monitoring-App
    ```
 
 2. **Install dependencies**
